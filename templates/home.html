@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<div class="hero-card mb-4">
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-8">
+      <div class="hero-kicker mb-2">Panel central</div>
+      <h1 class="hero-title">Control integral para torneos, dojos y competidores</h1>
+      <p class="hero-subtitle mt-3 mb-0">Administra tu escuela con una visual sobria inspirada en dojo tradicional: registros ordenados, categorías claras, llaves listas y acceso rápido a lo más importante del día.</p>
+    </div>
+    <div class="col-lg-4">
+      <div class="row g-3">
+        <div class="col-6">
+          <div class="metric-box text-center h-100">
+            <div class="metric-number">{{ total_competidores }}</div>
+            <div class="metric-label">Competidores</div>
+          </div>
+        </div>
+        {% if es_admin %}
+        <div class="col-6">
+          <div class="metric-box text-center h-100">
+            <div class="metric-number">{{ total_torneos }}</div>
+            <div class="metric-label">Torneos</div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6 col-xl-3"><div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="metric-label mb-2">Competidores registrados</div><div class="metric-number">{{ total_competidores }}</div></div></div></div>
+  {% if es_admin %}
+  <div class="col-md-6 col-xl-3"><div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="metric-label mb-2">Torneos</div><div class="metric-number">{{ total_torneos }}</div></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="metric-label mb-2">Usuarios</div><div class="metric-number">{{ total_usuarios }}</div></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="metric-label mb-2">Torneos con aviso activo</div><div class="metric-number">{{ torneos_con_alerta }}</div></div></div></div>
+  {% endif %}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6 col-xl-4"><a class="btn btn-light quick-action-btn card w-100 h-100 text-decoration-none" href="{{ url_for('nuevo') }}"><span class="qa-icon"><i class="bi bi-person-plus"></i></span><span class="qa-title">Agregar competidor</span><span class="qa-text">Registro individual manual.</span></a></div>
+  <div class="col-md-6 col-xl-4"><a class="btn btn-light quick-action-btn card w-100 h-100 text-decoration-none" href="{{ url_for('subir_excel') }}"><span class="qa-icon"><i class="bi bi-file-earmark-arrow-up"></i></span><span class="qa-title">Carga masiva</span><span class="qa-text">Sube Excel o CSV de competidores.</span></a></div>
+  <div class="col-md-6 col-xl-4"><a class="btn btn-light quick-action-btn card w-100 h-100 text-decoration-none" href="{{ url_for('index') }}"><span class="qa-icon"><i class="bi bi-people"></i></span><span class="qa-title">Competidores</span><span class="qa-text">Listado general, búsqueda y edición.</span></a></div>
+  {% if not es_admin %}
+  <div class="col-md-6 col-xl-4"><a class="btn btn-light quick-action-btn card w-100 h-100 text-decoration-none" href="{{ url_for('solicitar_torneo') }}"><span class="qa-icon"><i class="bi bi-calendar-plus"></i></span><span class="qa-title">Solicitar torneo</span><span class="qa-text">Envía una solicitud para revisión del administrador.</span></a></div>
+  {% endif %}
+  {% if es_admin %}
+  <div class="col-md-6 col-xl-4"><a class="btn btn-light quick-action-btn card w-100 h-100 text-decoration-none" href="{{ url_for('dashboard') }}"><span class="qa-icon"><i class="bi bi-speedometer2"></i></span><span class="qa-title">Dashboard</span><span class="qa-text">Métricas globales y por torneo.</span></a></div>
+  <div class="col-md-6 col-xl-4"><a class="btn btn-light quick-action-btn card w-100 h-100 text-decoration-none" href="{{ url_for('torneos') }}"><span class="qa-icon"><i class="bi bi-trophy"></i></span><span class="qa-title">Torneos</span><span class="qa-text">Crear torneos y asignar participantes.</span></a></div>
+  <div class="col-md-6 col-xl-4"><a class="btn btn-light quick-action-btn card w-100 h-100 text-decoration-none" href="{{ url_for('categorias') }}"><span class="qa-icon"><i class="bi bi-diagram-3"></i></span><span class="qa-title">Categorías</span><span class="qa-text">Administrar categorías de kata y kumite.</span></a></div>
+  <div class="col-md-6 col-xl-4"><a class="btn btn-light quick-action-btn card w-100 h-100 text-decoration-none" href="{{ url_for('estadisticas_torneos') }}"><span class="qa-icon"><i class="bi bi-bar-chart"></i></span><span class="qa-title">Estadísticas</span><span class="qa-text">Resumen por torneo y modalidad.</span></a></div>
+  <div class="col-md-6 col-xl-4"><a class="btn btn-light quick-action-btn card w-100 h-100 text-decoration-none" href="{{ url_for('notificaciones_torneos') }}"><span class="qa-icon"><i class="bi bi-bell"></i></span><span class="qa-title">Control torneos</span><span class="qa-text">Avisos por correo a sensei responsable.</span></a></div>
+  <div class="col-md-6 col-xl-4"><a class="btn btn-light quick-action-btn card w-100 h-100 text-decoration-none" href="{{ url_for('usuarios') }}"><span class="qa-icon"><i class="bi bi-person-badge"></i></span><span class="qa-title">Usuarios</span><span class="qa-text">Ver usuarios y asignar administrador.</span></a></div>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  {% if es_admin %}
+  <div class="col-lg-6"><div class="card section-card h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Próximos torneos</h2><a href="{{ url_for('torneos') }}" class="btn btn-sm btn-outline-primary">Ver todos</a></div><div class="list-group list-group-flush">{% for torneo in proximos_torneos %}<a href="{{ url_for('ver_torneo', torneo_id=torneo['id']) }}" class="list-group-item list-group-item-action px-0 border-0 border-bottom"><div class="fw-semibold">{{ torneo['nombre_torneo'] }}</div><div class="small text-muted">{{ torneo['fecha_torneo'] | fecha_cl if torneo['fecha_torneo'] else 'Sin fecha' }} · {{ torneo['sensei_responsable'] or 'Sin sensei asignado' }}</div></a>{% else %}<div class="text-muted">Aún no hay torneos registrados.</div>{% endfor %}</div></div></div></div>
+  {% endif %}
+  <div class="col-lg-{{ '6' if es_admin else '12' }}"><div class="card section-card h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Últimos competidores actualizados</h2><a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-primary">Ver listado</a></div><div class="list-group list-group-flush">{% for item in ultimos_competidores %}<a href="{{ url_for('editar', item_id=item['id']) }}" class="list-group-item list-group-item-action px-0 border-0 border-bottom"><div class="fw-semibold">{{ item['nombre'] }}</div><div class="small text-muted">{{ item['dojo'] or 'Sin dojo' }} · {{ item['categoria_kumite'] or item['categoria_kata'] or 'Sin categoría' }}</div></a>{% else %}<div class="text-muted">Aún no hay competidores registrados.</div>{% endfor %}</div></div></div></div>
+</div>
+{% if es_admin %}
+<div class="alert alert-warning mt-4">Usuario administrador inicial: <strong>admin</strong> · Contraseña: <strong>admin123</strong>. Cámbiala creando otro admin y deja esta cuenta solo para respaldo.</div>
+<div class="alert alert-info">El sistema usa una visual inspirada en dojo tradicional. Para correos automáticos, configura SMTP en tu archivo <strong>.env</strong>.</div>
+{% endif %}
+
+
+{% if not es_admin %}
+<div class="card section-card mt-4">
+    <div class="card-header">
+        <h5 class="mb-0">Torneos disponibles para cargar competidores</h5>
+    </div>
+    <div class="card-body">
+        {% if torneos_disponibles_basico %}
+        <div class="row g-3">
+            {% for t in torneos_disponibles_basico %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="fw-bold mb-2">{{ t['nombre_torneo'] }}</h6>
+                        <div class="text-muted small mb-3">
+                            {% if t['fecha_torneo'] %}
+                                {{ t['fecha_torneo'] | fecha_cl }}
+                            {% else %}
+                                Sin fecha definida
+                            {% endif %}
+                        </div>
+                        <div class="mt-auto">
+                            <a href="{{ url_for('ver_torneo', torneo_id=t['id']) }}" class="btn btn-main w-100">
+                                Gestionar torneo
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+            <p class="text-muted mb-0">Aún no hay torneos disponibles.</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

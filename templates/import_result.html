@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Resultado de importación{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <h1 class="h3 mb-1">{{ titulo }}</h1>
+    {% if subtitulo %}<p class="text-muted mb-0">{{ subtitulo }}</p>{% endif %}
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if errores and errores|selectattr('can_apply')|list %}
+    <form method="post" action="{{ url_for('aplicar_correccion_importacion_todos') }}">
+      <button class="btn btn-primary">Cambiar todos</button>
+    </form>
+    {% endif %}
+    {% if download_url %}
+    <a class="btn btn-outline-danger" href="{{ download_url }}">Descargar errores en Excel</a>
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{{ volver_url }}">{{ volver_texto }}</a>
+    <a class="btn btn-dark" href="{{ destino_url }}">{{ destino_texto }}</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for clave, valor in resumen.items() %}
+  <div class="col-md-3 col-sm-6">
+    <div class="card shadow-sm h-100 border-0 result-card">
+      <div class="card-body">
+        <div class="text-muted small mb-2 text-capitalize">{{ clave.replace('_', ' ') }}</div>
+        <div class="display-6 fw-bold">{{ valor }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3 gap-3 flex-wrap">
+      <div>
+        <h2 class="h5 mb-1">Resultado de validación</h2>
+        <p class="text-muted small mb-0">Los valores con problema se muestran en rojo y las posibles correcciones en azul.</p>
+      </div>
+      <span class="badge text-bg-danger">{{ errores|length }} pendiente(s)</span>
+    </div>
+
+    {% if errores %}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 import-table">
+        <thead class="table-light">
+          <tr>
+            <th style="width: 90px;">Fila</th>
+            <th style="width: 220px;">Nombre</th>
+            <th>Resultado</th>
+            <th style="width: 140px;">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for error in errores %}
+          <tr>
+            <td>{{ error.fila if error.fila else '-' }}</td>
+            <td class="fw-semibold">{{ error.nombre or 'Sin nombre' }}</td>
+            <td>
+              <div class="d-flex flex-column gap-2">
+                {% for item in error.detalle %}
+                <div class="text-danger fw-semibold">{{ item }}</div>
+                {% endfor %}
+                {% for sugerencia in error.sugerencias_ui or [] %}
+                <div class="small">
+                  <span class="text-danger fw-semibold">{{ sugerencia.campo }} ingresada: {{ sugerencia.valor_malo }}</span><br>
+                  <span class="text-primary fw-semibold">Podría ser: {{ sugerencia.valor_bueno }}</span>
+                </div>
+                {% endfor %}
+                {% if not error.sugerencias_ui %}
+                <div class="text-muted small">Sin corrección automática disponible.</div>
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              {% if error.can_apply %}
+              <form method="post" action="{{ url_for('aplicar_correccion_importacion', error_index=loop.index0) }}">
+                <button class="btn btn-sm btn-outline-primary">Cambiar</button>
+              </form>
+              {% else %}
+              <span class="text-muted small">Manual</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="alert alert-success mb-0">No quedan filas pendientes de corrección.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

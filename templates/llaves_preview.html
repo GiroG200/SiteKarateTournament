@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Vista previa llaves - {{ torneo["nombre_torneo"] }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <h1 class="h3 mb-1">Vista previa de llaves</h1>
+    <p class="text-muted mb-0">{{ torneo["nombre_torneo"] }} · {{ total_llaves }} llave(s) · {{ total_participaciones }} inscripción(es)</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-danger" href="{{ url_for('exportar_llaves_torneo', torneo_id=torneo['id']) }}">Exportar llaves</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('ver_torneo', torneo_id=torneo['id']) }}">Volver al torneo</a>
+  </div>
+</div>
+
+<div class="alert alert-light border border-danger-subtle mb-4">
+  <strong>Cómo leer esta vista:</strong> la primera ronda muestra competidores reales o BYE. Las columnas siguientes muestran la ruta estimada del bracket para revisar que los dojos queden lo más separados posible antes de exportar.
+</div>
+
+<div class="card shadow-sm border-danger-subtle mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Modalidad</label>
+        <select name="modalidad" class="form-select" onchange="this.form.submit()">
+          <option value="">Todas</option>
+          {% for modalidad in modalidades_disponibles %}
+          <option value="{{ modalidad }}" {% if filtro_modalidad == modalidad %}selected{% endif %}>{{ modalidad }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Categoría específica</label>
+        <select name="categoria" class="form-select">
+          <option value="">Todas las categorías</option>
+          {% for categoria in categorias_disponibles %}
+          <option value="{{ categoria }}" {% if filtro_categoria == categoria %}selected{% endif %}>{{ categoria }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-danger flex-grow-1">Aplicar filtro</button>
+        <a href="{{ url_for('vista_previa_llaves_torneo', torneo_id=torneo['id']) }}" class="btn btn-outline-secondary">Limpiar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% for item in categorias_preview %}
+<div class="card shadow-sm mb-4 border-danger-subtle">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+      <div>
+        <div class="small text-uppercase text-danger fw-semibold mb-1">{{ item.modalidad }} · {{ item.clasificacion }}</div>
+        <h2 class="h5 mb-1">{{ item.categoria }}</h2>
+        <div class="text-muted small">{{ item.participantes }} participante(s)</div>
+      </div>
+      <div class="preview-dojos small">
+        {% for dojo, cantidad in item.dojos.items() %}
+          <span class="badge text-bg-light border me-1 mb-1">{{ dojo }} · {{ cantidad }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="bracket-preview">
+      {% for ronda in item.rounds %}
+      <div class="round-column">
+        <div class="round-title">{{ ronda.title }}</div>
+        {% for match in ronda.matches %}
+        <div class="match-card">
+          {% for slot in match.slots %}
+          <div class="match-slot {% if slot.is_bye %}match-bye{% elif slot.is_placeholder %}match-placeholder{% endif %}">
+            <div class="slot-name">{{ slot.label }}</div>
+            {% if slot.dojo %}<div class="slot-dojo">{{ slot.dojo }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

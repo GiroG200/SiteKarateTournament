@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% block title %}{{ accion }} competidor
+<script>
+function validarCamposBase() {
+  const nombre = document.querySelector('[name="nombre"]').value.trim();
+  const fecha = document.getElementById('fecha-nacimiento-input').value;
+  const edad = document.getElementById('edad-input').value;
+  const rut = document.querySelector('[name="rut"]').value.trim();
+  const peso = document.getElementById('peso-input').value;
+  const sexo = document.getElementById('sexo-input').value;
+
+  return nombre && fecha && edad && rut && peso && sexo;
+}
+
+function toggleModalidades() {
+  const enabled = validarCamposBase();
+  const kataSelect = document.querySelector('select[name="kata"]');
+  const kumiteSelect = document.querySelector('select[name="kumite"]');
+  const torneoKataActivo = {{ 1 if torneo_kata_activo else 0 }};
+  const torneoKumiteActivo = {{ 1 if torneo_kumite_activo else 0 }};
+
+  if (kataSelect) {
+    kataSelect.disabled = !enabled || !torneoKataActivo;
+    if (!torneoKataActivo) kataSelect.value = 'NO';
+  }
+  if (kumiteSelect) {
+    kumiteSelect.disabled = !enabled || !torneoKumiteActivo;
+    if (!torneoKumiteActivo) kumiteSelect.value = 'NO';
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const inputs = [
+    'nombre','fecha-nacimiento-input','edad-input','rut','peso-input','sexo-input'
+  ];
+
+  inputs.forEach(id => {
+    const el = document.getElementById(id) || document.querySelector('[name="'+id+'"]');
+    if (el) {
+      el.addEventListener("input", toggleModalidades);
+      el.addEventListener("change", toggleModalidades);
+    }
+  });
+
+  toggleModalidades();
+
+  document.getElementById("btn-mas-categorias").addEventListener("click", () => {
+    if (this.disabled) return;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'row g-2 mt-2 categoria-extra-row';
+    wrapper.innerHTML = `
+      <div class="col-md-4">
+        <select name="categoria_extra_modalidad[]" class="form-select">
+          ${ {{ 1 if torneo_kata_activo else 0 }} ? '<option value="KATA">Kata</option>' : '' }
+          ${ {{ 1 if torneo_kumite_activo else 0 }} ? '<option value="KUMITE">Kumite</option>' : '' }
+        </select>
+      </div>
+      <div class="col-md-7">
+        <input name="categoria_extra_nombre[]" class="form-control" placeholder="Categoría adicional">
+      </div>
+      <div class="col-md-1">
+        <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.categoria-extra-row').remove()">×</button>
+      </div>`;
+    this.parentElement.appendChild(wrapper);
+  });
+});
+</script>
+
+{% endblock %}
+{% block content %}
+<div class="row justify-content-center form-shell">
+  <div class="col-12 col-xl-10">
+    <div class="card shadow-sm border-0">
+      <div class="card-body p-4 p-lg-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+          <div>
+            <h1 class="h2 mb-1">{{ accion }} competidor</h1>
+            <p class="text-muted mb-0">La categoría visible se ajusta automáticamente según edad, peso y sexo. Se muestra la categoría esperada y la siguiente.</p>
+          </div>
+          <a class="btn btn-outline-secondary" href="{{ url_for('categorias') }}">Administrar categorías</a>
+        </div>
+
+        {% set sexo_actual = item['sexo'] if item else '' %}
+        {% set kata_actual = item['kata'] if item else 'NO' %}
+        {% set kumite_actual = item['kumite'] if item else 'NO' %}
+        {% set torneo_kata_activo = torneo_config['kata_activo'] if torneo_config else 1 %}
+        {% set torneo_kumite_activo = torneo_config['kumite_activo'] if torneo_config else 1 %}
+        {% set torneo_categorias_extra = torneo_config['categorias_extra'] if torneo_config else 0 %}
+
+        <form method="post" class="row g-3" id="competidor-form">
+          <input type="hidden" name="torneo_id" value="{{ torneo_id if torneo_id else '' }}">
+          <!-- Fila 1: Nombre, Fecha de Nacimiento, Edad -->
+          <div class="col-md-6">
+            <label class="form-label">Nombre *</label>
+            <input type="text" name="nombre" class="form-control" value="{{ item['nombre'] if item else '' }}" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Fecha de nacimiento</label>
+            <input type="date" name="fecha_nacimiento" id="fecha-nacimiento-input" class="form-control" value="{{ item['fecha_nacimiento'] if item else '' }}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Edad</label>
+            <input type="number" name="edad" id="edad-input" class="form-control" value="{{ item['edad'] if item else '' }}" min="0" readonly>
+            <div class="form-text">Se calcula automáticamente.</div>
+          </div>
+
+          <!-- Fila 2: Rut, Peso, Sexo -->
+          <div class="col-md-4">
+            <label class="form-label">RUT</label>
+            <input type="text" name="rut" class="form-control" value="{{ item['rut'] if item and item['rut'] is defined else '' }}" placeholder="Ej: 12.345.678-9">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Peso</label>
+            <input type="number" step="0.01" name="peso" id="peso-input" class="form-control" value="{{ item['peso'] if item else '' }}" min="0">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Sexo</label>
+            <select name="sexo" id="sexo-input" class="form-select">
+              <option value="">Seleccionar</option>
+              <option value="Masculino" {% if sexo_actual == 'Masculino' %}selected{% endif %}>Masculino</option>
+              <option value="Femenino" {% if sexo_actual == 'Femenino' %}selected{% endif %}>Femenino</option>
+            </select>
+          </div>
+
+          <!-- Fila 3: Kata, Categoría Kata -->
+          <div class="col-md-4">
+            <label class="form-label">Kata</label>
+            <select name="kata" class="form-select modalidad-toggle" data-target="categoria-kata-input">
+              <option value="NO" {% if not item or kata_actual == 'NO' %}selected{% endif %}>NO</option>
+              <option value="SI" {% if item and kata_actual == 'SI' %}selected{% endif %} {% if not torneo_kata_activo %}disabled{% endif %}>SI</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label">Categoría Kata</label>
+            <select id="categoria-kata-input" name="categoria_kata" class="form-select">
+              <option value="">Seleccionar</option>
+              {% for opcion in categorias_kata_filtradas %}
+              <option value="{{ opcion }}" {% if item and item['categoria_kata'] == opcion %}selected{% endif %}>{{ opcion }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Se filtra según edad y sexo.</div>
+          </div>
+
+          <!-- Fila 4: Kumite, Categoría Kumite -->
+          <div class="col-md-4">
+            <label class="form-label">Kumite</label>
+            <select name="kumite" class="form-select modalidad-toggle" data-target="categoria-kumite-input">
+              <option value="NO" {% if not item or kumite_actual == 'NO' %}selected{% endif %}>NO</option>
+              <option value="SI" {% if item and kumite_actual == 'SI' %}selected{% endif %} {% if not torneo_kumite_activo %}disabled{% endif %}>SI</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label">Categoría Kumite</label>
+            <select id="categoria-kumite-input" name="categoria_kumite" class="form-select">
+              <option value="">Seleccionar</option>
+              {% for opcion in categorias_kumite_filtradas %}
+              <option value="{{ opcion }}" {% if item and item['categoria_kumite'] == opcion %}selected{% endif %}>{{ opcion }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Se filtra según edad, peso y sexo.</div>
+          </div>
+
+          {% if item and item['id'] %}
+        <div class="col-12">
+          <div class="card bg-light border-0 mb-2">
+            <div class="card-body py-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                  <div class="fw-semibold mb-1">Categorías extra aprobadas</div>
+                  {% if categorias_extra %}
+                    <div class="small text-muted">
+                      {% for extra in categorias_extra %}
+                        <span class="badge text-bg-light border me-1 mb-1">{{ extra['modalidad'] }} · {{ extra['categoria'] }}</span>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    <div class="small text-muted">No hay categorías extra aprobadas.</div>
+                  {% endif %}
+                </div>
+                <a class="btn btn-outline-primary btn-sm" href="{{ url_for('solicitar_categorias_extra', competidor_id=item['id']) }}">Solicitar categorías extra</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+          <div class="col-12">
+            <button type="button" class="btn btn-outline-primary btn-sm" id="btn-mas-categorias" {% if not torneo_categorias_extra %}disabled title="Las categorías adicionales no están habilitadas para este torneo"{% endif %}>
+                <i class="bi bi-plus-circle"></i> Agregar otra categoría
+            </button>
+          </div>
+
+          <!-- Fila 5: Dojo -->
+          <div class="col-12">
+            <label class="form-label">Dojo</label>
+            <input type="text" name="dojo" class="form-control" value="{{ item['dojo'] if item else '' }}">
+          </div>
+          <div class="col-12 d-flex gap-2 flex-wrap form-actions">
+            <button class="btn btn-primary" type="submit">{{ accion }}</button>
+            <a class="btn btn-outline-secondary" href="{{ url_for('index') }}">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function calcularEdadDesdeFecha(fechaStr) {
+    if (!fechaStr) return '';
+    const nacimiento = new Date(fechaStr + 'T00:00:00');
+    if (Number.isNaN(nacimiento.getTime())) return '';
+    const hoy = new Date();
+    let edad = hoy.getFullYear() - nacimiento.getFullYear();
+    const m = hoy.getMonth() - nacimiento.getMonth();
+    if (m < 0 || (m === 0 && hoy.getDate() < nacimiento.getDate())) edad--;
+    return edad >= 0 ? edad : '';
+  }
+
+  function actualizarEdadDesdeFecha() {
+    const fechaInput = document.getElementById('fecha-nacimiento-input');
+    const edadInput = document.getElementById('edad-input');
+    const edad = calcularEdadDesdeFecha(fechaInput.value);
+    edadInput.value = edad;
+  }
+
+  function actualizarEstadoCategoria(selectEl) {
+    const targetId = selectEl.dataset.target;
+    const input = document.getElementById(targetId);
+    if (!input) return;
+    const activo = selectEl.value === 'SI';
+    input.disabled = !activo;
+    input.required = activo;
+    input.classList.toggle('bg-light', !activo);
+    if (!activo) input.value = '';
+  }
+
+  async function actualizarCategoriasSugeridas() {
+    const payload = {
+      fecha_nacimiento: document.getElementById('fecha-nacimiento-input').value,
+      edad: document.getElementById('edad-input').value,
+      peso: document.getElementById('peso-input').value,
+      sexo: document.getElementById('sexo-input').value,
+      kata: document.querySelector('select[name="kata"]').value,
+      kumite: document.querySelector('select[name="kumite"]').value,
+      categoria_kata: document.getElementById('categoria-kata-input').value,
+      categoria_kumite: document.getElementById('categoria-kumite-input').value,
+    };
+
+    const response = await fetch('{{ url_for("api_categorias_sugeridas") }}', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+
+    const kataSelect = document.getElementById('categoria-kata-input');
+    const kumiteSelect = document.getElementById('categoria-kumite-input');
+    const currentKata = kataSelect.value;
+    const currentKumite = kumiteSelect.value;
+
+    function refill(selectEl, values, currentValue) {
+      selectEl.innerHTML = '<option value="">Seleccionar</option>';
+      values.forEach((value) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        if (currentValue === value) option.selected = true;
+        selectEl.appendChild(option);
+      });
+      if (currentValue && !values.includes(currentValue)) {
+        const option = document.createElement('option');
+        option.value = currentValue;
+        option.textContent = currentValue;
+        option.selected = true;
+        selectEl.appendChild(option);
+      }
+    }
+
+    refill(kataSelect, data.kata || [], currentKata);
+    refill(kumiteSelect, data.kumite || [], currentKumite);
+    document.querySelectorAll('.modalidad-toggle').forEach((selectEl) => actualizarEstadoCategoria(selectEl));
+  }
+
+  document.querySelectorAll('.modalidad-toggle').forEach((selectEl) => {
+    selectEl.addEventListener('change', async () => {
+      actualizarEstadoCategoria(selectEl);
+      await actualizarCategoriasSugeridas();
+    });
+    actualizarEstadoCategoria(selectEl);
+  });
+
+  ['fecha-nacimiento-input', 'edad-input', 'peso-input', 'sexo-input'].forEach((id) => {
+    document.getElementById(id).addEventListener('change', actualizarCategoriasSugeridas);
+    document.getElementById(id).addEventListener('input', actualizarCategoriasSugeridas);
+  });
+
+  document.getElementById('competidor-form').addEventListener('submit', function (event) {
+    const kata = document.querySelector('select[name="kata"]').value;
+    const kumite = document.querySelector('select[name="kumite"]').value;
+    const categoriaKata = document.getElementById('categoria-kata-input');
+    const categoriaKumite = document.getElementById('categoria-kumite-input');
+    const errores = [];
+
+    if (kata === 'SI' && !categoriaKata.value.trim()) {
+      errores.push('Debes elegir una Categoría Kata cuando Kata está en SI.');
+    }
+    if (kumite === 'SI' && !categoriaKumite.value.trim()) {
+      errores.push('Debes elegir una Categoría Kumite cuando Kumite está en SI.');
+    }
+
+    if (errores.length) {
+      event.preventDefault();
+      alert(errores.join('\n'));
+    }
+  });
+
+  document.getElementById('fecha-nacimiento-input').addEventListener('change', async () => {
+    actualizarEdadDesdeFecha();
+    await actualizarCategoriasSugeridas();
+  });
+  actualizarEdadDesdeFecha();
+  actualizarCategoriasSugeridas();
+</script>
+
+<script>
+function validarCamposBase() {
+  const nombre = document.querySelector('[name="nombre"]').value.trim();
+  const fecha = document.getElementById('fecha-nacimiento-input').value;
+  const edad = document.getElementById('edad-input').value;
+  const rut = document.querySelector('[name="rut"]').value.trim();
+  const peso = document.getElementById('peso-input').value;
+  const sexo = document.getElementById('sexo-input').value;
+
+  return nombre && fecha && edad && rut && peso && sexo;
+}
+
+function toggleModalidades() {
+  const enabled = validarCamposBase();
+  const kataSelect = document.querySelector('select[name="kata"]');
+  const kumiteSelect = document.querySelector('select[name="kumite"]');
+  const torneoKataActivo = {{ 1 if torneo_kata_activo else 0 }};
+  const torneoKumiteActivo = {{ 1 if torneo_kumite_activo else 0 }};
+
+  if (kataSelect) {
+    kataSelect.disabled = !enabled || !torneoKataActivo;
+    if (!torneoKataActivo) kataSelect.value = 'NO';
+  }
+  if (kumiteSelect) {
+    kumiteSelect.disabled = !enabled || !torneoKumiteActivo;
+    if (!torneoKumiteActivo) kumiteSelect.value = 'NO';
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const inputs = [
+    'nombre','fecha-nacimiento-input','edad-input','rut','peso-input','sexo-input'
+  ];
+
+  inputs.forEach(id => {
+    const el = document.getElementById(id) || document.querySelector('[name="'+id+'"]');
+    if (el) {
+      el.addEventListener("input", toggleModalidades);
+      el.addEventListener("change", toggleModalidades);
+    }
+  });
+
+  toggleModalidades();
+
+  document.getElementById("btn-mas-categorias").addEventListener("click", () => {
+    if (this.disabled) return;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'row g-2 mt-2 categoria-extra-row';
+    wrapper.innerHTML = `
+      <div class="col-md-4">
+        <select name="categoria_extra_modalidad[]" class="form-select">
+          ${ {{ 1 if torneo_kata_activo else 0 }} ? '<option value="KATA">Kata</option>' : '' }
+          ${ {{ 1 if torneo_kumite_activo else 0 }} ? '<option value="KUMITE">Kumite</option>' : '' }
+        </select>
+      </div>
+      <div class="col-md-7">
+        <input name="categoria_extra_nombre[]" class="form-control" placeholder="Categoría adicional">
+      </div>
+      <div class="col-md-1">
+        <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.categoria-extra-row').remove()">×</button>
+      </div>`;
+    this.parentElement.appendChild(wrapper);
+  });
+});
+</script>
+
+{% endblock %}

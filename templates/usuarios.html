@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Usuarios{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-1">Usuarios registrados</h1>
+    <p class="text-muted mb-0">Asigna el rol de administrador o usuario básico.</p>
+  </div>
+</div>
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Usuario</th>
+          <th>Nombre</th>
+          <th>Correo</th>
+          <th>Dojo</th>
+          <th>Ciudad</th>
+          <th>Comuna</th>
+          <th>Rol</th>
+          <th class="text-end">Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for item in usuarios %}
+        <tr>
+          <td class="fw-semibold">{{ item['usuario'] }}</td>
+          <td>{{ item['nombre'] }} {{ item['apellido'] }}</td>
+          <td>{{ item['correo_electronico'] or '' }}</td>
+          <td>{{ item['dojo'] or '' }}</td>
+          <td>{{ item['ciudad'] or '' }}</td>
+          <td>{{ item['comuna'] or '' }}</td>
+          <td>
+            <form method="post" action="{{ url_for('actualizar_rol_usuario', usuario_id=item['id']) }}" class="d-flex gap-2 justify-content-end">
+              <select name="rol" class="form-select form-select-sm" style="max-width: 180px;">
+                <option value="basico" {% if item['rol'] == 'basico' %}selected{% endif %}>Usuario básico</option>
+                <option value="admin" {% if item['rol'] == 'admin' %}selected{% endif %}>Administrador</option>
+              </select>
+          </td>
+          <td class="text-end">
+              <button class="btn btn-sm btn-primary">Guardar rol</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No hay usuarios registrados.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

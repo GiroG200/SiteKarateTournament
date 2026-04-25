@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Control torneos{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Control de torneos y avisos</h1>
+    <p class="text-muted mb-0">Activa recordatorios por correo para los sensei responsables cuando el torneo esté próximo.</p>
+  </div>
+  <form method="post" action="{{ url_for('ejecutar_notificaciones_torneos') }}">
+    <button class="btn btn-primary">Ejecutar control ahora</button>
+  </form>
+</div>
+
+<div class="alert alert-info">
+  <div><strong>Configuración requerida:</strong> SMTP_HOST, SMTP_PORT y SMTP_FROM.</div>
+  <div class="small mt-1">Opcional: SMTP_USER, SMTP_PASSWORD y SMTP_USE_TLS=1.</div>
+  <div class="small mt-1">Estado actual: <strong>{{ 'SMTP configurado' if smtp_configurado else 'SMTP no configurado' }}</strong>.</div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Torneo</th>
+          <th>Fecha</th>
+          <th>Sensei</th>
+          <th>Correo</th>
+          <th>Días aviso</th>
+          <th>Activo</th>
+          <th>Último envío</th>
+          <th class="text-end">Guardar</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for torneo in torneos %}
+        <tr>
+          <form method="post" action="{{ url_for('guardar_notificacion_torneo', torneo_id=torneo['id']) }}">
+            <td class="fw-semibold">{{ torneo['nombre_torneo'] }}</td>
+            <td>{{ torneo['fecha_torneo'] or 'Sin fecha' }}</td>
+            <td>{{ torneo['sensei_responsable'] or 'Sin sensei' }}</td>
+            <td><input type="email" name="correo_sensei_responsable" class="form-control form-control-sm" value="{{ torneo['correo_sensei_responsable'] or '' }}" placeholder="correo@sensei.cl"></td>
+            <td><input type="number" min="0" name="dias_aviso" class="form-control form-control-sm" value="{{ torneo['dias_aviso'] or 7 }}"></td>
+            <td><div class="form-check"><input class="form-check-input" type="checkbox" name="notificaciones_activas" {% if torneo['notificaciones_activas'] %}checked{% endif %}></div></td>
+            <td>{{ torneo['ultima_notificacion'] or 'Sin enviar' }}</td>
+            <td class="text-end"><button class="btn btn-sm btn-outline-primary">Guardar</button></td>
+          </form>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center py-4 text-muted">No hay torneos registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

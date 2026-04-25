@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card section-card"><div class="card-body p-4">
+<form method="post" class="row g-3">
+  <div class="col-md-6"><label class="form-label">Nombre del torneo *</label><input type="text" name="nombre_torneo" class="form-control" required></div>
+  <div class="col-md-3"><label class="form-label">Fecha del torneo</label><input type="date" name="fecha_torneo" class="form-control"></div>
+  <div class="col-md-3"><label class="form-label">Cantidad estimada de participantes</label><input type="number" name="cantidad_participantes" class="form-control" min="0"></div>
+  <div class="col-md-4"><label class="form-label">Sensei responsable</label><input type="text" name="sensei_responsable" class="form-control"></div>
+  <div class="col-md-4"><label class="form-label">Teléfono sensei responsable</label><input type="text" name="telefono_sensei_responsable" class="form-control"></div>
+  <div class="col-md-4"><label class="form-label">Correo sensei responsable</label><input type="email" name="correo_sensei_responsable" class="form-control"></div>
+  <div class="col-12 d-flex gap-2 flex-wrap form-actions"><button class="btn btn-main">Enviar solicitud</button><a href="{{ url_for('home') }}" class="btn btn-outline-dark">Volver</a></div>
+
+<div class="col-12">
+  <label class="form-label">Modalidades del torneo</label><br>
+  <input type="checkbox" name="kata_activo" checked> Kata
+  <input type="checkbox" name="kumite_activo" checked> Kumite
+  <input type="checkbox" name="categorias_extra"> Categorías adicionales
+</div>
+
+</form></div></div>
+{% if solicitudes_propias %}
+<div class="card section-card mt-4"><div class="card-body p-0"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0"><thead><tr><th>Torneo</th><th>Fecha</th><th>Estado</th><th>Observación admin</th><th class="text-end">Acción</th></tr></thead><tbody>
+{% for s in solicitudes_propias %}
+<tr><td class="fw-semibold">{{ s['nombre_torneo'] }}</td><td>{{ s['fecha_torneo'] | fecha_cl if s['fecha_torneo'] else '' }}</td><td>{% if s['estado']=='pendiente' %}<span class="badge bg-warning text-dark">Pendiente</span>{% elif s['estado']=='aprobada' %}<span class="badge bg-success">Aprobada</span>{% else %}<span class="badge bg-danger">Rechazada</span>{% endif %}</td><td>{{ s['observacion_admin'] or '' }}</td><td class="text-end">{% if s['estado']=='aprobada' and s['torneo_id'] %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('ver_torneo', torneo_id=s['torneo_id']) }}">Ver torneo</a>{% else %}<span class="text-muted small">Sin acciones</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div></div></div>
+{% endif %}
+{% endblock %}

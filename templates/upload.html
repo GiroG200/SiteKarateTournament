@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Carga masiva{% endblock %}
+{% block page_header %}<div class="page-header"><h1 class="page-title">Carga masiva de competidores</h1><p class="page-subtitle">Importa Excel o CSV con validación de errores, sugerencias y correcciones.</p></div>{% endblock %}
+{% block content %}
+<div class="row justify-content-center upload-shell">
+  <div class="col-lg-8">
+    <div class="card section-card">
+      <div class="card-body">
+        <p class="text-muted mb-4">El sistema acepta las columnas: <strong>Nombre, Fecha Nacimiento, Edad, Peso, Sexo, Categoría Kata, Categoría Kumite, Kata, Kumite, Dojo</strong>. Si envías Fecha Nacimiento, la edad se calcula automáticamente. También limpia abreviaturas como Masc, Mas, Fem, Sub 14, SUB14, etc.</p>
+        <div class="d-flex flex-wrap gap-2 mb-4 form-actions">
+          <a class="btn btn-outline-primary" href="{{ url_for('descargar_plantilla') }}"><i class="bi bi-file-earmark-arrow-down me-1"></i>Descargar plantilla</a>
+          <a class="btn btn-outline-dark" href="{{ url_for('home') }}"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+        </div>
+        <form method="post" enctype="multipart/form-data" class="card section-card bg-body-tertiary border-0">
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label">Archivo Excel o CSV</label>
+              <input type="file" name="archivo" class="form-control" accept=".xlsx,.xls,.csv" required>
+            </div>
+            <div class="form-actions d-flex flex-wrap gap-2">
+              <button class="btn btn-main" type="submit"><i class="bi bi-upload me-1"></i>Importar archivo</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

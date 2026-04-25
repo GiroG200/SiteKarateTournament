@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}{{ accion }} torneo<script id="validar-modalidades-torneo">
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.querySelector("form");
+  const kata = document.getElementById("kata_activo");
+  const kumite = document.getElementById("kumite_activo");
+  if (form && kata && kumite) {
+    form.addEventListener("submit", function (event) {
+      if (!kata.checked && !kumite.checked) {
+        event.preventDefault();
+        alert("Debes seleccionar al menos una modalidad: Kata o Kumite.");
+      }
+    });
+  }
+});
+</script>
+{% endblock %}
+{% block content %}
+{% set item = torneo %}
+<div class="row justify-content-center form-shell">
+  <div class="col-xl-11">
+    <form method="post" class="row g-4">
+      <div class="col-12">
+        <div class="card section-card shadow-sm">
+          <div class="card-body p-4">
+            <h1 class="h3 mb-4">{{ accion }} Crear Torneo</h1>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Nombre del Torneo *</label>
+                <input type="text" name="nombre_torneo" class="form-control" value="{{ item['nombre_torneo'] if item else '' }}" required>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Fecha Torneo</label>
+                <input type="date" name="fecha_torneo" class="form-control" value="{{ item['fecha_torneo'] if item else '' }}">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Cantidad de Participantes</label>
+                <input type="number" class="form-control" value="{{ item['cantidad_participantes'] if item else '' }}" disabled placeholder="Se calcula al guardar">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Sensei Responsable</label>
+                <input type="text" name="sensei_responsable" class="form-control" value="{{ item['sensei_responsable'] if item else '' }}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Teléfono Sensei Responsable</label>
+                <input type="text" name="telefono_sensei_responsable" class="form-control" value="{{ item['telefono_sensei_responsable'] if item else '' }}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Correo Sensei Responsable</label>
+                <input type="email" name="correo_sensei_responsable" class="form-control" value="{{ item['correo_sensei_responsable'] if item else '' }}">
+              </div>
+              <div class="col-12">
+                <div class="card border-0 bg-light">
+                  <div class="card-body py-3">
+                    <label class="form-label fw-semibold mb-2">Modalidades del torneo</label>
+                    <div class="d-flex flex-wrap gap-3">
+                      <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="kata_activo" id="kata_activo" {% if not item or item['kata_activo']|default(0) %}checked{% endif %}>
+                        <label class="form-check-label" for="kata_activo">Kata</label>
+                      </div>
+                      <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="kumite_activo" id="kumite_activo" {% if not item or item['kumite_activo']|default(0) %}checked{% endif %}>
+                        <label class="form-check-label" for="kumite_activo">Kumite</label>
+                      </div>
+                      <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="categorias_extra" id="categorias_extra" {% if item and item['categorias_extra']|default(0) %}checked{% endif %}>
+                        <label class="form-check-label" for="categorias_extra">Categorías adicionales</label>
+                      </div>
+                    </div>
+                    <div class="form-text">Selecciona Kata, Kumite o ambas. “Categorías adicionales” habilita el botón Más categorías al crear competidores para este torneo.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card section-card shadow-sm h-100">
+          <div class="card-body p-4">
+            <h2 class="h5 mb-3">Asignar competidores ya registrados</h2>
+            <p class="text-muted small">Marca los competidores que quieres agregar a este torneo.</p>
+            <div class="border rounded p-3 torneo-picker">
+              {% for comp in competidores %}
+              <label class="form-check d-flex gap-2 border-bottom py-2 small">
+                <input class="form-check-input mt-1" type="checkbox" name="competidor_ids" value="{{ comp['id'] }}" {% if comp['id'] in seleccionados %}checked{% endif %}>
+                <span>
+                  <span class="fw-semibold">{{ comp['nombre'] }}</span>
+                  <span class="text-muted d-block">{{ comp['dojo'] or 'Sin dojo' }} · {{ comp['sexo'] or 'Sin sexo' }} · {{ comp['categoria_kumite'] or comp['categoria_kata'] or 'Sin categoría' }}</span>
+                </span>
+              </label>
+              {% else %}
+              <div class="text-muted">No hay competidores registrados todavía.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card section-card shadow-sm h-100">
+          <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h2 class="h5 mb-1">Agregar competidores nuevos</h2>
+                <p class="text-muted small mb-0">Las categorías visibles se ajustan automáticamente según edad, peso y sexo.</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="agregar-fila">Agregar fila</button>
+            </div>
+
+            <div id="filas-nuevos" class="d-flex flex-column gap-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 d-flex gap-2 flex-wrap form-actions">
+        <button class="btn btn-primary" type="submit">{{ accion }} Crear Torneo</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('torneos') }}">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<template id="template-fila-competidor">
+  <div class="border rounded p-3 bg-light fila-competidor">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <strong>Nuevo competidor</strong>
+      <button type="button" class="btn btn-sm btn-outline-danger quitar-fila">Quitar</button>
+    </div>
+    <div class="row g-2">
+      <div class="col-md-6">
+        <label class="form-label">Nombre</label>
+        <input type="text" name="nuevo_nombre[]" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Edad</label>
+        <input type="number" name="nuevo_edad[]" class="form-control nuevo-edad">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Peso</label>
+        <input type="number" step="0.01" name="nuevo_peso[]" class="form-control nuevo-peso">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Sexo</label>
+        <select name="nuevo_sexo[]" class="form-select nuevo-sexo">
+          <option value="">Seleccionar</option>
+          <option value="Masculino">Masculino</option>
+          <option value="Femenino">Femenino</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Kata</label>
+        <select name="nuevo_kata[]" class="form-select nuevo-kata-toggle">
+          <option value="NO" selected>NO</option>
+          <option value="SI">SI</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Kumite</label>
+        <select name="nuevo_kumite[]" class="form-select nuevo-kumite-toggle">
+          <option value="NO" selected>NO</option>
+          <option value="SI">SI</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Categoría Kata</label>
+        <select name="nuevo_categoria_kata[]" class="form-select nuevo-categoria-kata"><option value="">Seleccionar</option></select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Categoría Kumite</label>
+        <select name="nuevo_categoria_kumite[]" class="form-select nuevo-categoria-kumite"><option value="">Seleccionar</option></select>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Dojo</label>
+        <input type="text" name="nuevo_dojo[]" class="form-control">
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  const filasContainer = document.getElementById('filas-nuevos');
+  const template = document.getElementById('template-fila-competidor');
+  const btnAgregar = document.getElementById('agregar-fila');
+  const sugeridasUrl = '{{ url_for("api_categorias_sugeridas") }}';
+
+  function refillSelect(selectEl, values, currentValue='') {
+    selectEl.innerHTML = '<option value="">Seleccionar</option>';
+    (values || []).forEach((value) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value;
+      if (currentValue === value) option.selected = true;
+      selectEl.appendChild(option);
+    });
+    if (currentValue && !(values || []).includes(currentValue)) {
+      const option = document.createElement('option');
+      option.value = currentValue;
+      option.textContent = currentValue;
+      option.selected = true;
+      selectEl.appendChild(option);
+    }
+  }
+
+  async function actualizarFila(fila) {
+    const kata = fila.querySelector('.nuevo-kata-toggle');
+    const kumite = fila.querySelector('.nuevo-kumite-toggle');
+    const categoriaKata = fila.querySelector('.nuevo-categoria-kata');
+    const categoriaKumite = fila.querySelector('.nuevo-categoria-kumite');
+    const payload = {
+      edad: fila.querySelector('.nuevo-edad').value,
+      peso: fila.querySelector('.nuevo-peso').value,
+      sexo: fila.querySelector('.nuevo-sexo').value,
+      kata: kata.value,
+      kumite: kumite.value,
+      categoria_kata: categoriaKata.value,
+      categoria_kumite: categoriaKumite.value,
+    };
+    const response = await fetch(sugeridasUrl, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    if (response.ok) {
+      const data = await response.json();
+      refillSelect(categoriaKata, data.kata || [], categoriaKata.value);
+      refillSelect(categoriaKumite, data.kumite || [], categoriaKumite.value);
+    }
+    const kataActivo = kata.value === 'SI';
+    const kumiteActivo = kumite.value === 'SI';
+    categoriaKata.disabled = !kataActivo;
+    categoriaKata.required = kataActivo;
+    categoriaKumite.disabled = !kumiteActivo;
+    categoriaKumite.required = kumiteActivo;
+    if (!kataActivo) categoriaKata.value = '';
+    if (!kumiteActivo) categoriaKumite.value = '';
+  }
+
+  function bindFila(fila) {
+    ['change','input'].forEach((evt) => {
+      fila.querySelector('.nuevo-edad').addEventListener(evt, () => actualizarFila(fila));
+      fila.querySelector('.nuevo-peso').addEventListener(evt, () => actualizarFila(fila));
+      fila.querySelector('.nuevo-sexo').addEventListener(evt, () => actualizarFila(fila));
+    });
+    fila.querySelector('.nuevo-kata-toggle').addEventListener('change', () => actualizarFila(fila));
+    fila.querySelector('.nuevo-kumite-toggle').addEventListener('change', () => actualizarFila(fila));
+    fila.querySelector('.quitar-fila').addEventListener('click', function(){ this.closest('.fila-competidor').remove(); });
+    actualizarFila(fila);
+  }
+
+  function agregarFila() {
+    const clon = template.content.cloneNode(true);
+    filasContainer.appendChild(clon);
+    bindFila(filasContainer.lastElementChild);
+  }
+
+  btnAgregar.addEventListener('click', agregarFila);
+  agregarFila();
+</script>
+<script id="validar-modalidades-torneo">
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.querySelector("form");
+  const kata = document.getElementById("kata_activo");
+  const kumite = document.getElementById("kumite_activo");
+  if (form && kata && kumite) {
+    form.addEventListener("submit", function (event) {
+      if (!kata.checked && !kumite.checked) {
+        event.preventDefault();
+        alert("Debes seleccionar al menos una modalidad: Kata o Kumite.");
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

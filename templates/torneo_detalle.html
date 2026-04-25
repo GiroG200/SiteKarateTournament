@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ torneo['nombre_torneo'] }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <h1 class="h3 mb-1">{{ torneo['nombre_torneo'] }}</h1>
+    <p class="text-muted mb-0">{{ torneo['fecha_torneo'] | fecha_cl if torneo['fecha_torneo'] else 'Sin fecha' }} · Sensei: {{ torneo['sensei_responsable'] or 'Sin asignar' }}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap form-actions">
+    <a class="btn btn-outline-danger" href="{{ url_for('vista_previa_llaves_torneo', torneo_id=torneo['id']) }}">Vista previa llaves</a>
+    <a class="btn btn-outline-success" href="{{ url_for('torneo_live', torneo_id=torneo['id']) }}" target="_blank">Vista en vivo</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('portal_publico_torneo', torneo_id=torneo['id']) }}" target="_blank">Portal externo</a>
+    {% if es_admin %}
+    <a class="btn btn-danger" href="{{ url_for('exportar_llaves_torneo', torneo_id=torneo['id']) }}">Exportar llaves</a>
+    <form method="post" action="{{ url_for('generar_combates_torneo_view', torneo_id=torneo['id']) }}" class="d-inline">
+      <button class="btn btn-outline-dark" type="submit">Generar combates</button>
+    </form>
+    <a class="btn btn-outline-primary" href="{{ url_for('combates_torneo', torneo_id=torneo['id']) }}">Resultados</a>
+    <a class="btn btn-warning" href="{{ url_for('exportar_torneo', torneo_id=torneo['id']) }}">Exportar participantes</a>
+    <a class="btn btn-outline-warning" href="{{ url_for('exportar_diplomas_torneo', torneo_id=torneo['id']) }}">Diplomas</a>
+    <form method="post" action="{{ url_for('correo_prueba_torneo', torneo_id=torneo['id']) }}" class="d-inline">
+      <button class="btn btn-outline-warning" type="submit">📧 Enviar correo de prueba</button>
+    </form>
+    <a class="btn btn-outline-primary" href="{{ url_for('editar_torneo', torneo_id=torneo['id']) }}">Editar torneo</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('torneos') }}">Volver</a>
+    {% else %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('solicitar_torneo') }}">Volver</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-3">
+    <div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="text-muted small mb-2">Participantes</div><div class="display-6 fw-bold">{{ participantes|length }}</div></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="text-muted small mb-2">Teléfono Sensei</div><div class="fw-semibold">{{ torneo['telefono_sensei_responsable'] or 'Sin teléfono' }}</div></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="text-muted small mb-2">Correo Sensei</div><div class="fw-semibold">{{ torneo['correo_sensei_responsable'] or 'Sin correo' }}</div></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="text-muted small mb-2">Categorías</div><div class="display-6 fw-bold">{{ cantidad_categorias or 0 }}</div></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="text-muted small mb-2">Notificaciones</div><div class="fw-semibold">{{ 'Activas' if torneo['notificaciones_activas'] else 'Inactivas' }} · {{ torneo['dias_aviso'] or 7 }} día(s)</div></div></div>
+  </div>
+</div>
+
+{% if metricas_torneo %}
+<div class="row g-4 mb-4">
+  <div class="col-md-3"><div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="text-muted small mb-2">Mujeres</div><div class="display-6 fw-bold">{{ metricas_torneo["mujeres"] }}</div></div></div></div>
+  <div class="col-md-3"><div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="text-muted small mb-2">Hombres</div><div class="display-6 fw-bold">{{ metricas_torneo["hombres"] }}</div></div></div></div>
+  <div class="col-md-3"><div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="text-muted small mb-2">Inscripciones Kata</div><div class="display-6 fw-bold">{{ metricas_torneo["kata"] }}</div></div></div></div>
+  <div class="col-md-3"><div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="text-muted small mb-2">Inscripciones Kumite</div><div class="display-6 fw-bold">{{ metricas_torneo["kumite"] }}</div></div></div></div>
+</div>
+{% endif %}
+
+<div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <strong>Control de aviso:</strong> administra correo y anticipación en el módulo <strong>Control torneos</strong>.
+    {% if not smtp_configurado %}<div class="small mt-1">Falta configurar SMTP para enviar correos automáticos.</div>{% endif %}
+  </div>
+  <a class="btn btn-outline-primary btn-sm" href="{{ url_for('notificaciones_torneos') }}">Ir a control torneos</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+      <div>
+        <h2 class="h5 mb-1">Carga masiva al torneo</h2>
+        <p class="text-muted small mb-0">Sube un Excel o CSV para asignar competidores a este torneo. Si el nombre ya existe, se actualizan edad, peso, sexo, categoría kata, categoría kumite y dojo.</p>
+      </div>
+      <a class="btn btn-outline-success" href="{{ url_for('descargar_plantilla') }}">Descargar plantilla</a>
+    </div>
+    <form method="post" action="{{ url_for('subir_excel_torneo', torneo_id=torneo['id']) }}" enctype="multipart/form-data" class="row g-3 align-items-end">
+      <div class="col-md-8">
+        <label class="form-label">Archivo Excel o CSV</label>
+        <input type="file" name="archivo" class="form-control" accept=".xlsx,.xls,.csv" required>
+      </div>
+      <div class="col-md-4 d-grid">
+        <button class="btn btn-success" type="submit">Importar y asignar al torneo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h2 class="h5 mb-3">Competidores asignados</h2>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Nombre</th>
+            <th>Fecha Nacimiento</th>
+            <th>Edad</th>
+            <th>Peso</th>
+            <th>Sexo</th>
+            <th>Dojo</th>
+            <th>Categoría Kata</th>
+            <th>Categoría Kumite</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for item in participantes %}
+          <tr>
+            <td class="fw-semibold">{{ item['nombre'] }}</td>
+            <td>{{ item['fecha_nacimiento'] | fecha_cl }}</td>
+            <td>{{ item['edad'] or '' }}</td>
+            <td>{{ item['peso'] or '' }}</td>
+            <td>{{ item['sexo'] or '' }}</td>
+            <td>{{ item['dojo'] or '' }}</td>
+            <td class="small">{{ item['categoria_kata'] or '' }}</td>
+            <td class="small">{{ item['categoria_kumite'] or '' }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-4 text-muted">Este torneo todavía no tiene competidores asignados.</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

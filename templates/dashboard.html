@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <h1 class="h3 mb-1">Dashboard de torneos</h1>
+    <p class="text-muted mb-0">Resumen global del sistema y análisis por torneo.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-danger" href="{{ url_for('torneos') }}">Torneos</a>
+    <a class="btn btn-danger" href="{{ url_for('estadisticas_torneos') }}">Estadísticas</a>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100 border-danger-subtle">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0">Competidores únicos</h2>
+          <span class="badge text-bg-light">Personas</span>
+        </div>
+        <div class="row g-3">
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Total</div><div class="display-6 fw-bold">{{ global_metrics['competidores_unicos'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Torneos</div><div class="display-6 fw-bold">{{ global_metrics['torneos'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Mujeres</div><div class="h2 fw-bold mb-0">{{ global_metrics['mujeres'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Hombres</div><div class="h2 fw-bold mb-0">{{ global_metrics['hombres'] }}</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100 border-danger-subtle">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0">Inscripciones totales</h2>
+          <span class="badge text-bg-danger">Modalidades</span>
+        </div>
+        <div class="row g-3">
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Total inscripciones</div><div class="display-6 fw-bold">{{ global_metrics['inscripciones_totales'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Kata</div><div class="display-6 fw-bold">{{ global_metrics['kata'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Kumite</div><div class="display-6 fw-bold">{{ global_metrics['kumite'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Ambos</div><div class="h2 fw-bold mb-0">{{ global_metrics['ambos'] }}</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Próximos torneos</h2>
+        <ul class="list-group list-group-flush">
+          {% for item in proximos_torneos %}
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-start">
+            <div>
+              <div class="fw-semibold">{{ item['nombre_torneo'] }}</div>
+              <div class="small text-muted">{{ item['fecha_torneo'] | fecha_cl if item['fecha_torneo'] else 'Sin fecha' }}</div>
+            </div>
+            <span class="badge text-bg-light">{{ item['cantidad_participantes'] or 0 }}</span>
+          </li>
+          {% else %}
+          <li class="list-group-item px-0 text-muted">No hay torneos registrados.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Top dojos por participación</h2>
+        <ul class="list-group list-group-flush">
+          {% for dojo, cantidad in global_metrics['top_dojos'] %}
+          <li class="list-group-item px-0 d-flex justify-content-between"><span>{{ dojo }}</span><strong>{{ cantidad }}</strong></li>
+          {% else %}
+          <li class="list-group-item px-0 text-muted">Sin datos.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Ranking global por resultados</h2>
+        <ul class="list-group list-group-flush">
+          {% for dojo, puntos in ranking_global %}
+          <li class="list-group-item px-0 d-flex justify-content-between"><span>{{ dojo }}</span><strong>{{ puntos }} pts</strong></li>
+          {% else %}
+          <li class="list-group-item px-0 text-muted">Aún no hay resultados suficientes para construir un ranking.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body p-4">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-lg-9">
+        <label class="form-label">Analizar torneo</label>
+        <select name="torneo_id" class="form-select">
+          <option value="">Selecciona un torneo</option>
+          {% for item in torneos %}
+          <option value="{{ item['id'] }}" {% if torneo_id == item['id'] %}selected{% endif %}>{{ item['nombre_torneo'] }}{% if item['fecha_torneo'] %} · {{ item['fecha_torneo'] | fecha_cl }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-lg-3 d-grid">
+        <button class="btn btn-primary" type="submit">Ver métricas</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if torneo and torneo_metrics %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
+  <div>
+    <h2 class="h4 mb-1">{{ torneo['nombre_torneo'] }}</h2>
+    <p class="text-muted mb-0">{{ torneo['fecha_torneo'] | fecha_cl if torneo['fecha_torneo'] else 'Sin fecha' }}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-danger" href="{{ url_for('vista_previa_llaves_torneo', torneo_id=torneo['id']) }}">Vista previa llaves</a>
+    <a class="btn btn-danger" href="{{ url_for('exportar_llaves_torneo', torneo_id=torneo['id']) }}">Exportar llaves</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('combates_torneo', torneo_id=torneo['id']) }}">Resultados</a>
+    <a class="btn btn-outline-success" href="{{ url_for('torneo_live', torneo_id=torneo['id']) }}" target="_blank">En vivo</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('portal_publico_torneo', torneo_id=torneo['id']) }}" target="_blank">Portal</a>
+  </div>
+</div>
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100 border-danger-subtle">
+      <div class="card-body">
+        <h3 class="h5 mb-3">Competidores únicos del torneo</h3>
+        <div class="row g-3">
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Total</div><div class="display-6 fw-bold">{{ torneo_metrics['competidores_unicos'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Mujeres</div><div class="display-6 fw-bold">{{ torneo_metrics['mujeres'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Hombres</div><div class="h2 fw-bold mb-0">{{ torneo_metrics['hombres'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Sin modalidad</div><div class="h2 fw-bold mb-0">{{ torneo_metrics['sin_modalidad'] }}</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100 border-danger-subtle">
+      <div class="card-body">
+        <h3 class="h5 mb-3">Inscripciones del torneo</h3>
+        <div class="row g-3">
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Total inscripciones</div><div class="display-6 fw-bold">{{ torneo_metrics['inscripciones_totales'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Kata</div><div class="display-6 fw-bold">{{ torneo_metrics['kata'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Kumite</div><div class="display-6 fw-bold">{{ torneo_metrics['kumite'] }}</div></div></div>
+          <div class="col-6"><div class="rounded-4 bg-light p-3 h-100"><div class="text-muted small mb-1">Ambos</div><div class="h2 fw-bold mb-0">{{ torneo_metrics['ambos'] }}</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="row g-4 mb-4">
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body"><h3 class="h5 mb-3">Top categorías Kata</h3><ul class="list-group list-group-flush">{% for nombre, cantidad in torneo_metrics['top_categorias_kata'] %}<li class="list-group-item px-0 d-flex justify-content-between"><span>{{ nombre }}</span><strong>{{ cantidad }}</strong></li>{% else %}<li class="list-group-item px-0 text-muted">Sin categorías de kata.</li>{% endfor %}</ul></div></div></div>
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body"><h3 class="h5 mb-3">Top categorías Kumite</h3><ul class="list-group list-group-flush">{% for nombre, cantidad in torneo_metrics['top_categorias_kumite'] %}<li class="list-group-item px-0 d-flex justify-content-between"><span>{{ nombre }}</span><strong>{{ cantidad }}</strong></li>{% else %}<li class="list-group-item px-0 text-muted">Sin categorías de kumite.</li>{% endfor %}</ul></div></div></div>
+</div>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h3 class="h5 mb-3">Ranking del torneo por resultados</h3>
+    <ul class="list-group list-group-flush">
+      {% for dojo, puntos in ranking_torneo %}
+      <li class="list-group-item px-0 d-flex justify-content-between"><span>{{ dojo }}</span><strong>{{ puntos }} pts</strong></li>
+      {% else %}
+      <li class="list-group-item px-0 text-muted">Aún no hay resultados suficientes para construir un ranking de este torneo.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

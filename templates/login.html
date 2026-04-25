@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Iniciar sesión{% endblock %}
+{% block page_header %}<div class="page-header text-center"><h1 class="page-title">Ingreso al sistema</h1><p class="page-subtitle">Accede con tu usuario o correo electrónico y tu contraseña.</p></div>{% endblock %}
+{% block content %}
+<div class="row justify-content-center auth-shell">
+  <div class="col-md-6 col-lg-4">
+    <div class="card section-card">
+      <div class="card-body">
+        <form method="post" class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Usuario</label>
+            <input type="text" name="usuario" class="form-control" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Contraseña</label>
+            <input type="password" name="password" class="form-control" required>
+          </div>
+          <div class="col-12 d-grid form-actions">
+            <button class="btn btn-main">Entrar</button>
+          </div>
+        </form>
+        <div class="text-center mt-3"><a href="{{ url_for('olvide_password') }}">¿Olvidaste tu contraseña?</a></div>
+        <div class="text-center mt-3">
+          <span class="text-muted">¿No tienes cuenta?</span>
+          <a href="{{ url_for('registro') }}">Registrarse</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

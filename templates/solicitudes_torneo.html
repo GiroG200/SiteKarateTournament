@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Solicitudes de torneo{% endblock %}
+{% block page_header %}<div class="page-header"><h1 class="page-title">Solicitudes de torneo</h1><p class="page-subtitle">Aprueba o rechaza solicitudes enviadas por usuarios del sistema.</p></div>{% endblock %}
+{% block content %}
+<div class="card section-card"><div class="card-body p-0"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0"><thead><tr><th>Torneo</th><th>Solicitante</th><th>Dojo</th><th>Fecha</th><th>Participantes</th><th>Estado</th><th>Observación admin</th><th class="text-end">Acción</th></tr></thead><tbody>
+{% for s in solicitudes %}
+<tr>
+<td class="fw-semibold">{{ s['nombre_torneo'] }}</td>
+<td>{{ s['nombre'] }} {{ s['apellido'] }}<br><small class="text-muted">{{ s['correo_electronico'] or '' }}</small></td>
+<td>{{ s['dojo'] or '' }}</td>
+<td>{{ s['fecha_torneo'] | fecha_cl if s['fecha_torneo'] else '' }}</td>
+<td>{{ s['cantidad_participantes'] or 0 }}</td>
+<td>{% if s['estado']=='pendiente' %}<span class="badge bg-warning text-dark">Pendiente</span>{% elif s['estado']=='aprobada' %}<span class="badge bg-success">Aprobada</span>{% else %}<span class="badge bg-danger">Rechazada</span>{% endif %}</td>
+<td>{{ s['observacion_admin'] or '' }}</td>
+<td class="text-end">{% if s['estado']=='pendiente' %}<form method="post" action="{{ url_for('resolver_solicitud_torneo', solicitud_id=s['id']) }}" class="d-flex gap-2 justify-content-end flex-wrap"><input type="text" name="observacion_admin" class="form-control form-control-sm" style="max-width:220px" placeholder="Observación opcional"><button class="btn btn-sm btn-success" name="accion" value="aprobar">Aprobar</button><button class="btn btn-sm btn-outline-danger" name="accion" value="rechazar">Rechazar</button></form>{% elif s['torneo_id'] %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('ver_torneo', torneo_id=s['torneo_id']) }}">Ver torneo</a>{% else %}<span class="text-muted small">Sin acción</span>{% endif %}</td>
+</tr>
+{% else %}
+<tr><td colspan="8" class="text-center py-4 text-muted">No hay solicitudes de torneo.</td></tr>
+{% endfor %}
+</tbody></table></div></div></div>
+{% endblock %}

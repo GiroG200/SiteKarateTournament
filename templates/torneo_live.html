@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Vista en vivo · {{ torneo['nombre_torneo'] }}{% endblock %}
+{% block page_header %}
+<div class="page-header">
+  <h1 class="page-title">Vista en vivo</h1>
+  <p class="page-subtitle">{{ torneo['nombre_torneo'] }} · {{ torneo['fecha_torneo'] | fecha_cl if torneo['fecha_torneo'] else 'Sin fecha' }}</p>
+</div>
+{% endblock %}
+{% block content %}
+<div class="row g-4 live-grid">
+  {% for grupo in grupos %}
+  <div class="col-12">
+    <div class="card section-card">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <strong>{{ grupo.modalidad }}</strong> · {{ grupo.categoria }}
+        </div>
+        <span class="badge badge-soft-dark">{{ grupo.grupo_sexo }}</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          {% for combate in grupo.combates %}
+          <div class="col-md-6 col-xl-4">
+            <div class="live-card">
+              <div class="text-center small text-muted mb-2">Ronda {{ combate.ronda }} · Combate {{ combate.posicion + 1 }}</div>
+              <div class="vs text-center">{{ combate.competidor1_nombre or 'BYE' }} <span class="text-muted">vs</span> {{ combate.competidor2_nombre or 'BYE' }}</div>
+              <div class="meta">
+                <span class="badge text-bg-dark">{{ combate.estado|capitalize }}</span>
+                <span class="badge text-bg-secondary">{{ grupo.grupo_sexo }}</span>
+                {% if combate.ganador_nombre %}<span class="badge text-bg-success">Ganador: {{ combate.ganador_nombre }}</span>{% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12"><div class="card section-card"><div class="card-body text-center text-muted py-5">Aún no hay combates generados para este torneo.</div></div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

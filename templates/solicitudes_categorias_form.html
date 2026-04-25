@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Solicitar categorías extra{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-xl-10">
+    <div class="d-flex justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Solicitar categorías extra</h1>
+        <p class="text-muted mb-0">Competidor: <strong>{{ competidor['nombre'] }}</strong> · {{ competidor['dojo'] or 'Sin dojo' }}</p>
+      </div>
+      <a class="btn btn-outline-secondary" href="{{ url_for('editar', item_id=competidor['id']) }}">Volver al competidor</a>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+            <form method="post" class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Categorías extra de Kata</label>
+                <select name="categoria_kata_extra[]" class="form-select" multiple size="10">
+                  {% for opcion in categorias_kata %}<option value="{{ opcion }}">{{ opcion }}</option>{% endfor %}
+                </select>
+                <div class="form-text">Puedes elegir más de una con Ctrl o Cmd.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Categorías extra de Kumite</label>
+                <select name="categoria_kumite_extra[]" class="form-select" multiple size="10">
+                  {% for opcion in categorias_kumite %}<option value="{{ opcion }}">{{ opcion }}</option>{% endfor %}
+                </select>
+                <div class="form-text">Solo el administrador puede aprobar estas solicitudes.</div>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Observación</label>
+                <textarea name="observacion" class="form-control" rows="3" placeholder="Motivo de la solicitud"></textarea>
+              </div>
+              <div class="col-12 d-flex gap-2">
+                <button class="btn btn-primary" type="submit">Enviar solicitud</button>
+                <a class="btn btn-outline-secondary" href="{{ url_for('editar', item_id=competidor['id']) }}">Cancelar</a>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card shadow-sm mb-4"><div class="card-body p-4"><h2 class="h5">Aprobadas</h2>
+          {% if aprobadas %}{% for item in aprobadas %}<div class="small border rounded p-2 mb-2"><strong>{{ item['modalidad'] }}</strong><div>{{ item['categoria'] }}</div></div>{% endfor %}{% else %}<div class="text-muted small">No hay categorías extra aprobadas.</div>{% endif %}
+        </div></div>
+        <div class="card shadow-sm"><div class="card-body p-4"><h2 class="h5">Historial de solicitudes</h2>
+          {% if pendientes %}{% for item in pendientes %}<div class="small border rounded p-2 mb-2"><div class="fw-semibold">{{ item['modalidad'] }} · {{ item['categoria_solicitada'] }}</div><div class="text-muted">Estado: {{ item['estado'] }}{% if item['usuario_nombre'] %} · {{ item['usuario_nombre'] }} {{ item['usuario_apellido'] }}{% endif %}</div>{% if item['observacion'] %}<div class="mt-1">{{ item['observacion'] }}</div>{% endif %}</div>{% endfor %}{% else %}<div class="text-muted small">Todavía no hay solicitudes.</div>{% endif %}
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
