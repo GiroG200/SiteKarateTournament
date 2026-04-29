@@ -1,43 +1,98 @@
 {% extends "base.html" %}
-{% block title %}Vista en vivo · {{ torneo['nombre_torneo'] }}{% endblock %}
-{% block page_header %}
-<div class="page-header">
-  <h1 class="page-title">Vista en vivo</h1>
-  <p class="page-subtitle">{{ torneo['nombre_torneo'] }} · {{ torneo['fecha_torneo'] | fecha_cl if torneo['fecha_torneo'] else 'Sin fecha' }}</p>
-</div>
-{% endblock %}
+{% block title %}Vista TV · {{ torneo['nombre_torneo'] }}{% endblock %}
+{% block page_header %}{% endblock %}
 {% block content %}
-<div class="row g-4 live-grid">
-  {% for grupo in grupos %}
-  <div class="col-12">
-    <div class="card section-card">
-      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div>
-          <strong>{{ grupo.modalidad }}</strong> · {{ grupo.categoria }}
+<div class="tv-stage">
+  <div class="tv-hero mb-4">
+    <div>
+      <div class="tv-kicker">Vista TV en vivo</div>
+      <h1>{{ torneo['nombre_torneo'] }}</h1>
+      <p>{{ torneo['fecha_torneo'] | fecha_cl if torneo['fecha_torneo'] else 'Sin fecha' }}</p>
+    </div>
+    <div class="tv-badge">🌸 KARATE TOURNAMENT</div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-8">
+      <div class="tv-panel h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h4 mb-0">Combate actual / próximo</h2>
+          <span class="badge text-bg-danger live-pulse">EN VIVO</span>
         </div>
-        <span class="badge badge-soft-dark">{{ grupo.grupo_sexo }}</span>
+        {% if proximo %}
+          <div class="current-fight">
+            <div class="fighter">{{ proximo['competidor1_nombre'] or 'BYE' }}</div>
+            <div class="vs-mark">VS</div>
+            <div class="fighter">{{ proximo['competidor2_nombre'] or 'BYE' }}</div>
+          </div>
+          <div class="text-center mt-3 text-muted">{{ proximo['modalidad'] }} · {{ proximo['categoria'] }} · Ronda {{ proximo['ronda'] }}</div>
+        {% else %}
+          <div class="text-center py-5 text-muted">No hay combates pendientes con competidores asignados.</div>
+        {% endif %}
       </div>
-      <div class="card-body">
-        <div class="row g-3">
-          {% for combate in grupo.combates %}
-          <div class="col-md-6 col-xl-4">
-            <div class="live-card">
-              <div class="text-center small text-muted mb-2">Ronda {{ combate.ronda }} · Combate {{ combate.posicion + 1 }}</div>
-              <div class="vs text-center">{{ combate.competidor1_nombre or 'BYE' }} <span class="text-muted">vs</span> {{ combate.competidor2_nombre or 'BYE' }}</div>
-              <div class="meta">
-                <span class="badge text-bg-dark">{{ combate.estado|capitalize }}</span>
-                <span class="badge text-bg-secondary">{{ grupo.grupo_sexo }}</span>
-                {% if combate.ganador_nombre %}<span class="badge text-bg-success">Ganador: {{ combate.ganador_nombre }}</span>{% endif %}
-              </div>
-            </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="tv-panel h-100">
+        <h2 class="h5 mb-3">Medallero</h2>
+        {% if medallero %}
+          {% for row in medallero[:5] %}
+          <div class="d-flex justify-content-between align-items-center border-bottom border-secondary-subtle py-2">
+            <span>{{ row.club }}</span><strong>🥇{{ row.oro }} 🥈{{ row.plata }} 🥉{{ row.bronce }}</strong>
           </div>
           {% endfor %}
-        </div>
+        {% else %}
+          <p class="text-muted mb-0">Aparecerá al guardar resultados.</p>
+        {% endif %}
       </div>
     </div>
   </div>
-  {% else %}
-  <div class="col-12"><div class="card section-card"><div class="card-body text-center text-muted py-5">Aún no hay combates generados para este torneo.</div></div></div></div>
-  {% endfor %}
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      {% for grupo in grupos %}
+      <div class="tv-panel mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 class="h5 mb-0">{{ grupo.modalidad }} · {{ grupo.categoria }}</h2>
+        </div>
+        <div class="row g-3">
+          {% for ronda, combates in grupo.rondas.items() %}
+            {% for combate in combates %}
+            <div class="col-md-6">
+              <div class="live-card {% if combate['estado'] in ['finalizado','auto'] %}is-done{% endif %}">
+                <div class="small text-muted mb-2">Ronda {{ combate['ronda'] }} · Combate {{ combate['posicion'] + 1 }}</div>
+                <div class="vs">{{ combate['competidor1_nombre'] or 'BYE' }} <span>vs</span> {{ combate['competidor2_nombre'] or 'BYE' }}</div>
+                <div class="meta">
+                  <span class="badge text-bg-dark">{{ combate['estado']|capitalize }}</span>
+                  {% if combate['ganador_nombre'] %}<span class="badge text-bg-success">Ganador: {{ combate['ganador_nombre'] }}</span>{% endif %}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <div class="tv-panel text-center text-muted py-5">Aún no hay combates generados para este torneo.</div>
+      {% endfor %}
+    </div>
+    <div class="col-lg-4">
+      <div class="tv-panel sticky-top" style="top: 1rem;">
+        <h2 class="h5 mb-3">Historial de resultados</h2>
+        {% if historial %}
+          {% for h in historial %}
+          <div class="history-item">
+            <div class="fw-semibold">{{ h['ganador_nombre'] or 'Sin ganador' }}</div>
+            <div class="small text-muted">{{ h['modalidad'] }} · {{ h['categoria'] }} · R{{ h['ronda'] }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted mb-0">Sin resultados guardados todavía.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 </div>
+<script>
+setInterval(() => window.location.reload(), 15000);
+</script>
 {% endblock %}

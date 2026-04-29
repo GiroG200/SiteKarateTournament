@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", function () {
       <div class="col-12">
         <div class="card section-card shadow-sm">
           <div class="card-body p-4">
-            <h1 class="h3 mb-4">{{ accion }} Crear Torneo</h1>
+            <h1 class="h3 mb-4">{{ accion }} torneo</h1>
             <div class="row g-3">
               <div class="col-md-6">
                 <label class="form-label">Nombre del Torneo *</label>
@@ -55,11 +55,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     <label class="form-label fw-semibold mb-2">Modalidades del torneo</label>
                     <div class="d-flex flex-wrap gap-3">
                       <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="kata_activo" id="kata_activo" {% if not item or item['kata_activo']|default(0) %}checked{% endif %}>
+                        <input class="form-check-input" type="checkbox" name="kata_activo" id="kata_activo" {% if not item or item['kata_activo']|default(1) %}checked{% endif %}>
                         <label class="form-check-label" for="kata_activo">Kata</label>
                       </div>
                       <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="kumite_activo" id="kumite_activo" {% if not item or item['kumite_activo']|default(0) %}checked{% endif %}>
+                        <input class="form-check-input" type="checkbox" name="kumite_activo" id="kumite_activo" {% if not item or item['kumite_activo']|default(1) %}checked{% endif %}>
                         <label class="form-check-label" for="kumite_activo">Kumite</label>
                       </div>
                       <div class="form-check">
@@ -115,7 +115,7 @@ document.addEventListener("DOMContentLoaded", function () {
       </div>
 
       <div class="col-12 d-flex gap-2 flex-wrap form-actions">
-        <button class="btn btn-primary" type="submit">{{ accion }} Crear Torneo</button>
+        <button class="btn btn-primary" type="submit">{{ accion }} torneo</button>
         <a class="btn btn-outline-secondary" href="{{ url_for('torneos') }}">Cancelar</a>
       </div>
     </form>

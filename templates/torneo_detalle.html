@@ -23,6 +23,7 @@
     </form>
     <a class="btn btn-outline-primary" href="{{ url_for('editar_torneo', torneo_id=torneo['id']) }}">Editar torneo</a>
     <a class="btn btn-outline-secondary" href="{{ url_for('torneos') }}">Volver</a>
+  <a class="btn btn-primary" href="{{ url_for('nuevo', torneo_id=torneo['id']) }}">Agregar competidor</a>
     {% else %}
     <a class="btn btn-outline-secondary" href="{{ url_for('solicitar_torneo') }}">Volver</a>
     {% endif %}
@@ -47,6 +48,45 @@
   </div>
 </div>
 
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="metric-card h-100">
+      <div class="metric-top"></div>
+      <div class="metric-body">
+        <div class="text-muted small mb-2">Modalidades del torneo</div>
+        <div class="fw-semibold">
+          {% if torneo['kata_activo'] %}<span class="badge text-bg-light border me-1">Kata</span>{% endif %}
+          {% if torneo['kumite_activo'] %}<span class="badge text-bg-light border me-1">Kumite</span>{% endif %}
+          {% if torneo['categorias_extra'] %}<span class="badge text-bg-warning border me-1">Categorías adicionales</span>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% if metricas_torneo and metricas_torneo.get("modalidades") %}
+  <div class="col-md-4">
+    <div class="metric-card h-100">
+      <div class="metric-top"></div>
+      <div class="metric-body">
+        <div class="text-muted small mb-2">Kata</div>
+        <div class="fw-semibold">{{ metricas_torneo["modalidades"]["kata"]["inscripciones"] }} inscripción(es)</div>
+        <div class="small text-muted">{{ metricas_torneo["modalidades"]["kata"]["categorias"] }} categoría(s)</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="metric-card h-100">
+      <div class="metric-top"></div>
+      <div class="metric-body">
+        <div class="text-muted small mb-2">Kumite</div>
+        <div class="fw-semibold">{{ metricas_torneo["modalidades"]["kumite"]["inscripciones"] }} inscripción(es)</div>
+        <div class="small text-muted">{{ metricas_torneo["modalidades"]["kumite"]["categorias"] }} categoría(s)</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
 {% if metricas_torneo %}
 <div class="row g-4 mb-4">
   <div class="col-md-3"><div class="metric-card h-100"><div class="metric-top"></div><div class="metric-body"><div class="text-muted small mb-2">Mujeres</div><div class="display-6 fw-bold">{{ metricas_torneo["mujeres"] }}</div></div></div></div>
@@ -62,6 +102,88 @@
     {% if not smtp_configurado %}<div class="small mt-1">Falta configurar SMTP para enviar correos automáticos.</div>{% endif %}
   </div>
   <a class="btn btn-outline-primary btn-sm" href="{{ url_for('notificaciones_torneos') }}">Ir a control torneos</a>
+</div>
+
+
+{% if alertas_categorias %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-warning-subtle japanese-card">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Categorías con pocos competidores</h2>
+        {% if alertas_categorias.pocas %}
+          {% for item in alertas_categorias.pocas %}
+            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+              <span><strong>{{ item.modalidad }}</strong> · {{ item.categoria }}</span>
+              <span class="badge text-bg-warning">{{ item.participantes }} competidor(es)</span>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted mb-0">No hay categorías bajo el mínimo definido.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-info-subtle japanese-card">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Sugerencias de fusión</h2>
+        {% if alertas_categorias.sugerencias %}
+          {% for item in alertas_categorias.sugerencias %}
+            <div class="rounded-4 border p-3 mb-2 bg-light">
+              <div class="fw-semibold">{{ item.categoria_origen }} → {{ item.categoria_sugerida }}</div>
+              <div class="small text-muted">Total estimado: {{ item.total_estimado }} · {{ item.motivo }}</div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted mb-0">No hay fusiones sugeridas por ahora.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm japanese-card">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Medallero automático</h2>
+        {% if medallero_torneo %}
+        <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Club</th><th>🥇</th><th>🥈</th><th>🥉</th><th>Total</th></tr></thead><tbody>
+          {% for row in medallero_torneo[:8] %}<tr><td class="fw-semibold">{{ row.club }}</td><td>{{ row.oro }}</td><td>{{ row.plata }}</td><td>{{ row.bronce }}</td><td>{{ row.total }}</td></tr>{% endfor %}
+        </tbody></table></div>
+        {% else %}<p class="text-muted mb-0">El medallero aparecerá cuando existan resultados finalizados.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm japanese-card">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Ranking por club</h2>
+        {% if ranking_torneo %}
+          {% for club, puntos in ranking_torneo[:8] %}
+            <div class="d-flex justify-content-between border-bottom py-2"><span>{{ club }}</span><strong>{{ puntos }} pts</strong></div>
+          {% endfor %}
+        {% else %}<p class="text-muted mb-0">El ranking se calculará con los combates cerrados.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4 japanese-card">
+  <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h2 class="h5 mb-1">Diplomas</h2>
+      <p class="text-muted small mb-0">Genera diplomas de participación para asistentes y diplomas de lugares por modalidad Kata/Kumite.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-outline-warning" href="{{ url_for('exportar_diplomas_torneo', torneo_id=torneo['id'], plantilla='sakura') }}">Participación PDF</a>
+      <a class="btn btn-warning" href="{{ url_for('exportar_diplomas_torneo', torneo_id=torneo['id'], modo='categoria', plantilla='sakura') }}">Participación ZIP por categoría</a>
+      <a class="btn btn-outline-danger" href="{{ url_for('exportar_diplomas_torneo', torneo_id=torneo['id'], modo='lugares', plantilla='sakura') }}">Lugares Kata/Kumite</a>
+      <a class="btn btn-danger" href="{{ url_for('exportar_diplomas_torneo', torneo_id=torneo['id'], modo='todo', plantilla='sakura') }}">Todo en ZIP</a>
+    </div>
+  </div>
 </div>
 
 <div class="card shadow-sm mb-4">

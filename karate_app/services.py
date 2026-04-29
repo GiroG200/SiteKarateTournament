@@ -655,8 +655,8 @@ def insertar_competidor(db, data):
     cursor = db.execute(
         """
         INSERT INTO competidores
-        (nombre, rut, fecha_nacimiento, edad, peso, sexo, categoria_kata, categoria_kumite, kata, kumite, dojo, creado_en, actualizado_en)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (nombre, rut, fecha_nacimiento, edad, peso, sexo, categoria_kata, categoria_kumite, kata, kumite, dojo, club_id, creado_en, actualizado_en)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             data.get("nombre", ""),
@@ -670,6 +670,7 @@ def insertar_competidor(db, data):
             normalizar_si_no(data.get("kata", "NO")),
             normalizar_si_no(data.get("kumite", "NO")),
             data.get("dojo", ""),
+            obtener_o_crear_club_id(db, data.get("dojo")),
             now,
             now,
         ),
@@ -697,7 +698,7 @@ def crear_o_actualizar_competidor_por_nombre(db, data):
         db.execute(
             """
             UPDATE competidores
-            SET rut=?, fecha_nacimiento=?, edad=?, peso=?, sexo=?, categoria_kata=?, categoria_kumite=?, dojo=?,
+            SET rut=?, fecha_nacimiento=?, edad=?, peso=?, sexo=?, categoria_kata=?, categoria_kumite=?, dojo=?, club_id=?,
                 kata=?, kumite=?, actualizado_en=?
             WHERE id=?
             """,
@@ -710,6 +711,7 @@ def crear_o_actualizar_competidor_por_nombre(db, data):
                 data.get("categoria_kata", ""),
                 data.get("categoria_kumite", ""),
                 data.get("dojo", ""),
+                obtener_o_crear_club_id(db, data.get("dojo")),
                 normalizar_si_no(data.get("kata", "NO")),
                 normalizar_si_no(data.get("kumite", "NO")),
                 now,
@@ -1713,6 +1715,31 @@ def obtener_dashboard_data(db, torneo_id=None):
             ).fetchall()
             extras_torneo = obtener_categorias_extra_aprobadas(db, torneo_id=torneo_id)
             torneo_metrics = calcular_metricas_participantes(participantes, extras_torneo)
+            torneo_metrics["modalidades"] = {
+                "kata": {
+                    "activa": bool(torneo["kata_activo"]) if "kata_activo" in torneo.keys() else True,
+                    "inscripciones": torneo_metrics.get("kata", 0),
+                    "categorias": len({
+                        row["categoria_kata"]
+                        for row in participantes
+                        if row["kata"] == "SI" and row["categoria_kata"]
+                    }),
+                },
+                "kumite": {
+                    "activa": bool(torneo["kumite_activo"]) if "kumite_activo" in torneo.keys() else True,
+                    "inscripciones": torneo_metrics.get("kumite", 0),
+                    "categorias": len({
+                        row["categoria_kumite"]
+                        for row in participantes
+                        if row["kumite"] == "SI" and row["categoria_kumite"]
+                    }),
+                },
+                "categorias_extra": {
+                    "activa": bool(torneo["categorias_extra"]) if "categorias_extra" in torneo.keys() else False,
+                    "inscripciones": len(extras_torneo or []),
+                    "categorias": len({row["categoria"] for row in (extras_torneo or []) if row["categoria"]}),
+                },
+            }
     return {
         "torneos": torneos_rows,
         "proximos_torneos": proximos_torneos,
@@ -2075,68 +2102,363 @@ def obtener_ranking_dojos(db, torneo_id=None, limit=10):
     return puntos.most_common(limit)
 
 
-def generar_diplomas_torneo_pdf(db, torneo_id):
-    """Genera un PDF simple con diplomas de participación para el torneo."""
+def _valor_row(row, key, default=""):
+    """Obtiene valores de sqlite3.Row o dict sin romper si la columna no existe."""
+    if row is None:
+        return default
+    if isinstance(row, dict):
+        valor = row.get(key, default)
+    else:
+        try:
+            valor = row[key]
+        except Exception:
+            valor = default
+    return default if valor is None else valor
+
+
+def _obtener_participantes_diploma(db, torneo_id, participante_ids=None):
+    params = [torneo_id]
+    filtro = ""
+    if participante_ids:
+        participante_ids = [int(x) for x in participante_ids if x]
+        if participante_ids:
+            placeholders = ",".join(["?"] * len(participante_ids))
+            filtro = f" AND c.id IN ({placeholders})"
+            params.extend(participante_ids)
+    return db.execute(
+        f"""
+        SELECT c.id, c.nombre, c.dojo, c.club_id,
+               COALESCE(cl.nombre, NULLIF(TRIM(c.dojo), ''), 'Sin club') AS club,
+               c.categoria_kata, c.categoria_kumite, c.sexo, c.edad, c.peso
+        FROM competidores c
+        INNER JOIN torneo_competidores tc ON tc.competidor_id = c.id
+        LEFT JOIN clubes cl ON cl.id = c.club_id
+        WHERE tc.torneo_id = ? {filtro}
+        ORDER BY c.nombre COLLATE NOCASE ASC
+        """,
+        tuple(params),
+    ).fetchall()
+
+
+def _dibujar_marco_diploma(pdf, width, height, plantilla, daruma_path='', logo_path=''):
+    from reportlab.lib.units import cm
+    if plantilla == "sumi":
+        pdf.setStrokeColorRGB(0.15, 0.15, 0.16)
+    elif plantilla == "sakura":
+        pdf.setStrokeColorRGB(0.84, 0.22, 0.36)
+    else:
+        pdf.setStrokeColorRGB(0.75, 0.0, 0.05)
+    pdf.setLineWidth(3)
+    pdf.rect(1.2 * cm, 1.2 * cm, width - 2.4 * cm, height - 2.4 * cm)
+    if plantilla == "sakura":
+        pdf.setFont("Helvetica", 20)
+        pdf.setFillColorRGB(0.92, 0.45, 0.58)
+        for x, y in [(2.0, 3.0), (3.0, 16.5), (22.5, 4.2), (25.0, 15.5), (14.5, 18.0)]:
+            pdf.drawString(x * cm, y * cm, "*")
+        pdf.setFillColorRGB(0, 0, 0)
+    if daruma_path and os.path.exists(daruma_path):
+        try:
+            pdf.drawImage(daruma_path, 2.0 * cm, height - 5.2 * cm, width=3.2 * cm, height=3.2 * cm, preserveAspectRatio=True, mask='auto')
+        except Exception:
+            pass
+    if logo_path and os.path.exists(logo_path):
+        try:
+            pdf.drawImage(logo_path, width - 5.2 * cm, height - 5.2 * cm, width=3.2 * cm, height=3.2 * cm, preserveAspectRatio=True, mask='auto')
+        except Exception:
+            pass
+
+
+def _dibujar_diploma_base(pdf, width, height, torneo, row, plantilla='clasica', titulo='Diploma de Participación', subtitulo='', texto_central='Por su valiosa participación en el torneo.', modalidad='', categoria='', posicion=''):
+    from reportlab.lib.units import cm
+    fecha = normalizar_texto(_valor_row(torneo, "fecha_torneo"))
+    logo_path = normalizar_texto(_valor_row(torneo, "logo_dojo_path"))
+    daruma_path = str((Path(__file__).resolve().parent.parent / "static" / "daruma.png"))
+    _dibujar_marco_diploma(pdf, width, height, plantilla, daruma_path, logo_path)
+    pdf.setFillColorRGB(0, 0, 0)
+    pdf.setFont("Helvetica-Bold", 26)
+    pdf.drawCentredString(width / 2, height - 4 * cm, titulo)
+    pdf.setFont("Helvetica", 14)
+    pdf.drawCentredString(width / 2, height - 5.5 * cm, normalizar_texto(_valor_row(torneo, "nombre_torneo")))
+    if subtitulo:
+        pdf.setFont("Helvetica-Bold", 12)
+        pdf.drawCentredString(width / 2, height - 6.5 * cm, subtitulo)
+    if posicion:
+        pdf.setFont("Helvetica-Bold", 18)
+        pdf.drawCentredString(width / 2, height / 2 + 2.3 * cm, posicion)
+    pdf.setFont("Helvetica-Bold", 24)
+    pdf.drawCentredString(width / 2, height / 2 + 0.9 * cm, normalizar_texto(_valor_row(row, "nombre")) or "Participante")
+    pdf.setFont("Helvetica", 14)
+    club = normalizar_texto(_valor_row(row, "club")) or normalizar_texto(_valor_row(row, "dojo")) or "Sin club"
+    pdf.drawCentredString(width / 2, height / 2 - 0.4 * cm, f"Club/Dojo: {club}")
+    if modalidad or categoria:
+        detalle = " · ".join([x for x in [normalizar_texto(modalidad), normalizar_texto(categoria)] if x])
+        pdf.drawCentredString(width / 2, height / 2 - 1.25 * cm, detalle)
+    pdf.drawCentredString(width / 2, height / 2 - 2.2 * cm, texto_central)
+    if fecha:
+        pdf.drawCentredString(width / 2, 3.4 * cm, f"Fecha: {fecha}")
+    organizador = normalizar_texto(_valor_row(torneo, "dojo_creador")) or "Organización de Torneos de Karate"
+    pdf.drawCentredString(width / 2, 2.2 * cm, organizador)
+    pdf.showPage()
+
+
+def generar_diplomas_torneo_pdf(db, torneo_id, participante_ids=None, titulo_extra='', plantilla='clasica', tipo='participacion', modalidad='', categoria=''):
+    """Genera diplomas de participación seguros, filtrables por categoría/modalidad."""
     try:
         from reportlab.lib.pagesizes import A4, landscape
-        from reportlab.lib.units import cm
         from reportlab.pdfgen import canvas
     except ModuleNotFoundError as exc:
         raise ModuleNotFoundError("Falta la librería 'reportlab'. Ejecuta: pip install -r requirements.txt") from exc
-
     torneo = db.execute("SELECT * FROM torneos WHERE id = ?", (torneo_id,)).fetchone()
     if not torneo:
         raise ValueError("El torneo no existe.")
-
-    participantes = db.execute(
-        """
-        SELECT c.*
-        FROM competidores c
-        INNER JOIN torneo_competidores tc ON tc.competidor_id = c.id
-        WHERE tc.torneo_id = ?
-        ORDER BY c.nombre ASC
-        """,
-        (torneo_id,),
-    ).fetchall()
+    participantes = _obtener_participantes_diploma(db, torneo_id, participante_ids=participante_ids)
     if not participantes:
-        raise ValueError("El torneo no tiene competidores asignados.")
-
+        raise ValueError("El torneo no tiene competidores/as asignados para estos diplomas.")
     output = BytesIO()
     pdf = canvas.Canvas(output, pagesize=landscape(A4))
     width, height = landscape(A4)
-    fecha = normalizar_texto(torneo["fecha_torneo"])
-    logo_path = normalizar_texto(torneo["logo_dojo_path"])
-    daruma_path = str((Path(__file__).resolve().parent.parent / "static" / "daruma.png"))
-
+    subtitulo = normalizar_texto(titulo_extra) or " · ".join([x for x in [normalizar_texto(modalidad), normalizar_texto(categoria)] if x])
     for row in participantes:
-        pdf.setStrokeColorRGB(0.75, 0.0, 0.05)
-        pdf.setLineWidth(3)
-        pdf.rect(1.2 * cm, 1.2 * cm, width - 2.4 * cm, height - 2.4 * cm)
-        if daruma_path and os.path.exists(daruma_path):
-            try:
-                pdf.drawImage(daruma_path, 2.0 * cm, height - 5.2 * cm, width=3.2 * cm, height=3.2 * cm, preserveAspectRatio=True, mask='auto')
-            except Exception:
-                pass
-        if logo_path and os.path.exists(logo_path):
-            try:
-                pdf.drawImage(logo_path, width - 5.2 * cm, height - 5.2 * cm, width=3.2 * cm, height=3.2 * cm, preserveAspectRatio=True, mask='auto')
-            except Exception:
-                pass
-        pdf.setFont("Helvetica-Bold", 26)
-        pdf.drawCentredString(width / 2, height - 4 * cm, "Diploma de Participación")
-        pdf.setFont("Helvetica", 14)
-        pdf.drawCentredString(width / 2, height - 6 * cm, normalizar_texto(torneo["nombre_torneo"]))
-        pdf.setFont("Helvetica-Bold", 24)
-        pdf.drawCentredString(width / 2, height / 2 + 1 * cm, normalizar_texto(row["nombre"]))
-        pdf.setFont("Helvetica", 14)
-        pdf.drawCentredString(width / 2, height / 2 - 0.3 * cm, f"Dojo: {normalizar_texto(row['dojo']) or 'Sin dojo'}")
-        pdf.drawCentredString(width / 2, height / 2 - 1.2 * cm, "Por su valiosa participación en el torneo.")
-        if fecha:
-            pdf.drawCentredString(width / 2, 3.4 * cm, f"Fecha: {fecha}")
-        organizador = normalizar_texto(torneo["dojo_creador"]) or "Organización de Torneos de Karate"
-        pdf.drawCentredString(width / 2, 2.2 * cm, organizador)
-        pdf.showPage()
-
+        _dibujar_diploma_base(pdf, width, height, torneo, row, plantilla=plantilla, titulo="Diploma de Participación", subtitulo=subtitulo, texto_central="Por su valiosa participación y asistencia en el torneo.", modalidad=modalidad, categoria=categoria)
     pdf.save()
     output.seek(0)
     return output
+
+
+def obtener_ganadores_diplomas(db, torneo_id):
+    """Calcula diplomas de lugares desde combates finalizados: 1°, 2° y 3° por modalidad/categoría."""
+    finales = db.execute(
+        """
+        SELECT cb.*, g.nombre AS ganador_nombre, g.dojo AS ganador_dojo,
+               COALESCE(clg.nombre, NULLIF(TRIM(g.dojo), ''), 'Sin club') AS ganador_club,
+               c1.nombre AS c1_nombre, c1.dojo AS c1_dojo, COALESCE(cl1.nombre, NULLIF(TRIM(c1.dojo), ''), 'Sin club') AS c1_club,
+               c2.nombre AS c2_nombre, c2.dojo AS c2_dojo, COALESCE(cl2.nombre, NULLIF(TRIM(c2.dojo), ''), 'Sin club') AS c2_club
+        FROM combates cb
+        LEFT JOIN competidores g ON g.id = cb.ganador_id
+        LEFT JOIN clubes clg ON clg.id = g.club_id
+        LEFT JOIN competidores c1 ON c1.id = cb.competidor1_id
+        LEFT JOIN clubes cl1 ON cl1.id = c1.club_id
+        LEFT JOIN competidores c2 ON c2.id = cb.competidor2_id
+        LEFT JOIN clubes cl2 ON cl2.id = c2.club_id
+        WHERE cb.torneo_id = ? AND cb.estado IN ('finalizado','auto') AND cb.ganador_id IS NOT NULL
+          AND cb.ronda = (SELECT MAX(cb2.ronda) FROM combates cb2 WHERE cb2.torneo_id=cb.torneo_id AND cb2.modalidad=cb.modalidad AND cb2.categoria=cb.categoria)
+        ORDER BY cb.modalidad, cb.categoria
+        """, (torneo_id,),
+    ).fetchall()
+    ganadores = []
+    vistos = set()
+    def add(pid, nombre, dojo, club, modalidad, categoria, lugar, texto):
+        if not pid or not normalizar_texto(nombre):
+            return
+        key = (pid, modalidad, categoria, lugar)
+        if key in vistos:
+            return
+        vistos.add(key)
+        ganadores.append({"id": pid, "nombre": normalizar_texto(nombre), "dojo": normalizar_texto(dojo), "club": normalizar_texto(club) or normalizar_texto(dojo) or "Sin club", "modalidad": normalizar_texto(modalidad), "categoria": normalizar_texto(categoria), "lugar": lugar, "texto_lugar": texto})
+    for final in finales:
+        modalidad = normalizar_texto(_valor_row(final, "modalidad")); categoria = normalizar_texto(_valor_row(final, "categoria")); ganador_id = _valor_row(final, "ganador_id", None)
+        add(ganador_id, _valor_row(final, "ganador_nombre"), _valor_row(final, "ganador_dojo"), _valor_row(final, "ganador_club"), modalidad, categoria, 1, "Primer Lugar")
+        c1_id = _valor_row(final, "competidor1_id", None); c2_id = _valor_row(final, "competidor2_id", None)
+        if ganador_id == c1_id:
+            add(c2_id, _valor_row(final, "c2_nombre"), _valor_row(final, "c2_dojo"), _valor_row(final, "c2_club"), modalidad, categoria, 2, "Segundo Lugar")
+        elif ganador_id == c2_id:
+            add(c1_id, _valor_row(final, "c1_nombre"), _valor_row(final, "c1_dojo"), _valor_row(final, "c1_club"), modalidad, categoria, 2, "Segundo Lugar")
+        semis = db.execute(
+            """
+            SELECT cb.*, c1.nombre AS c1_nombre, c1.dojo AS c1_dojo, COALESCE(cl1.nombre, NULLIF(TRIM(c1.dojo), ''), 'Sin club') AS c1_club,
+                   c2.nombre AS c2_nombre, c2.dojo AS c2_dojo, COALESCE(cl2.nombre, NULLIF(TRIM(c2.dojo), ''), 'Sin club') AS c2_club
+            FROM combates cb
+            LEFT JOIN competidores c1 ON c1.id = cb.competidor1_id
+            LEFT JOIN clubes cl1 ON cl1.id = c1.club_id
+            LEFT JOIN competidores c2 ON c2.id = cb.competidor2_id
+            LEFT JOIN clubes cl2 ON cl2.id = c2.club_id
+            WHERE cb.torneo_id=? AND cb.modalidad=? AND cb.categoria=? AND cb.ronda=? AND cb.estado IN ('finalizado','auto') AND cb.ganador_id IS NOT NULL
+            """, (torneo_id, modalidad, categoria, max(int(_valor_row(final, "ronda", 1))-1, 1)),
+        ).fetchall()
+        for semi in semis:
+            sg = _valor_row(semi, "ganador_id", None)
+            if sg == _valor_row(semi, "competidor1_id", None):
+                add(_valor_row(semi, "competidor2_id", None), _valor_row(semi, "c2_nombre"), _valor_row(semi, "c2_dojo"), _valor_row(semi, "c2_club"), modalidad, categoria, 3, "Tercer Lugar")
+            elif sg == _valor_row(semi, "competidor2_id", None):
+                add(_valor_row(semi, "competidor1_id", None), _valor_row(semi, "c1_nombre"), _valor_row(semi, "c1_dojo"), _valor_row(semi, "c1_club"), modalidad, categoria, 3, "Tercer Lugar")
+    return ganadores
+
+
+def generar_diplomas_lugares_torneo_pdf(db, torneo_id, plantilla='clasica', modalidad_filtro=None, categoria_filtro=None):
+    """Genera diplomas de 1°, 2° y 3° lugar por modalidad/categoría."""
+    try:
+        from reportlab.lib.pagesizes import A4, landscape
+        from reportlab.pdfgen import canvas
+    except ModuleNotFoundError as exc:
+        raise ModuleNotFoundError("Falta la librería 'reportlab'. Ejecuta: pip install -r requirements.txt") from exc
+    torneo = db.execute("SELECT * FROM torneos WHERE id = ?", (torneo_id,)).fetchone()
+    if not torneo:
+        raise ValueError("El torneo no existe.")
+    ganadores = obtener_ganadores_diplomas(db, torneo_id)
+    if modalidad_filtro:
+        ganadores = [g for g in ganadores if g["modalidad"].upper() == normalizar_texto(modalidad_filtro).upper()]
+    if categoria_filtro:
+        ganadores = [g for g in ganadores if g["categoria"] == normalizar_texto(categoria_filtro)]
+    if not ganadores:
+        raise ValueError("No hay resultados finalizados para generar diplomas de lugares.")
+    output = BytesIO(); pdf = canvas.Canvas(output, pagesize=landscape(A4)); width, height = landscape(A4)
+    for row in ganadores:
+        _dibujar_diploma_base(pdf, width, height, torneo, row, plantilla=plantilla, titulo="Diploma de Premiación", subtitulo=f"{row['modalidad']} · {row['categoria']}", texto_central="Por su destacado resultado en la competencia.", modalidad=row["modalidad"], categoria=row["categoria"], posicion=row["texto_lugar"])
+    pdf.save(); output.seek(0); return output
+
+
+def generar_diplomas_torneo_zip_por_categoria(db, torneo_id, plantilla='clasica', incluir_lugares=False):
+    """Genera un ZIP con diplomas separados por categoría/modalidad. Participación y opcionalmente lugares."""
+    output = BytesIO(); archivos = 0
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for llave in _iter_torneo_brackets(db, torneo_id):
+            ids = []
+            for p in llave.get("participantes", []):
+                pid = p.get("id") if isinstance(p, dict) else _valor_row(p, "id", None)
+                if pid:
+                    ids.append(pid)
+            if not ids:
+                continue
+            modalidad = normalizar_texto(llave.get('modalidad')); categoria = normalizar_texto(llave.get('categoria'))
+            pdf = generar_diplomas_torneo_pdf(db, torneo_id, participante_ids=ids, titulo_extra=f"{modalidad} · {categoria}", plantilla=plantilla, modalidad=modalidad, categoria=categoria)
+            carpeta = limpiar_nombre_archivo(modalidad) or "Modalidad"
+            zf.writestr(f"Participacion/{carpeta}/{limpiar_nombre_archivo(categoria)}.pdf", pdf.getvalue()); archivos += 1
+            if incluir_lugares:
+                try:
+                    pdf_lugares = generar_diplomas_lugares_torneo_pdf(db, torneo_id, plantilla=plantilla, modalidad_filtro=modalidad, categoria_filtro=categoria)
+                    zf.writestr(f"Lugares/{carpeta}/{limpiar_nombre_archivo(categoria)}.pdf", pdf_lugares.getvalue()); archivos += 1
+                except ValueError:
+                    pass
+    if archivos == 0:
+        raise ValueError("No hay categorías con participantes para generar diplomas.")
+    output.seek(0); return output, archivos
+# ============================== CLUBES, MEDALLERO Y REPORTES PRO ==============================
+
+def obtener_o_crear_club_id(db, nombre_club):
+    """Sincroniza el texto Dojo con una tabla real de clubes."""
+    nombre = normalizar_texto(nombre_club)
+    if not nombre:
+        return None
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    row = db.execute("SELECT id FROM clubes WHERE nombre = ?", (nombre,)).fetchone()
+    if row:
+        return row["id"]
+    cur = db.execute("INSERT INTO clubes (nombre, creado_en, actualizado_en) VALUES (?, ?, ?)", (nombre, now, now))
+    return cur.lastrowid
+
+
+def obtener_clubes(db):
+    """Lista clubes/dojos con cantidad de competidores y usuarios relacionados."""
+    return db.execute(
+        """
+        SELECT cl.*,
+               COUNT(DISTINCT c.id) AS competidores,
+               COUNT(DISTINCT u.id) AS usuarios
+        FROM clubes cl
+        LEFT JOIN competidores c ON c.club_id = cl.id OR (c.club_id IS NULL AND TRIM(c.dojo) = cl.nombre)
+        LEFT JOIN usuarios u ON u.club_id = cl.id OR (u.club_id IS NULL AND TRIM(u.dojo) = cl.nombre)
+        GROUP BY cl.id
+        ORDER BY cl.nombre COLLATE NOCASE ASC
+        """
+    ).fetchall()
+
+
+def guardar_club(db, nombre, ciudad='', comuna='', contacto='', correo='', club_id=None):
+    nombre = normalizar_texto(nombre)
+    if not nombre:
+        raise ValueError("El nombre del club/dojo es obligatorio.")
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    if club_id:
+        db.execute("UPDATE clubes SET nombre=?, ciudad=?, comuna=?, contacto=?, correo=?, actualizado_en=? WHERE id=?", (nombre, normalizar_texto(ciudad), normalizar_texto(comuna), normalizar_texto(contacto), normalizar_texto(correo), now, club_id))
+    else:
+        db.execute("INSERT OR IGNORE INTO clubes (nombre, ciudad, comuna, contacto, correo, creado_en, actualizado_en) VALUES (?, ?, ?, ?, ?, ?, ?)", (nombre, normalizar_texto(ciudad), normalizar_texto(comuna), normalizar_texto(contacto), normalizar_texto(correo), now, now))
+    db.execute("UPDATE competidores SET club_id=(SELECT id FROM clubes WHERE nombre=TRIM(competidores.dojo)) WHERE TRIM(dojo)=?", (nombre,))
+    db.execute("UPDATE usuarios SET club_id=(SELECT id FROM clubes WHERE nombre=TRIM(usuarios.dojo)) WHERE TRIM(dojo)=?", (nombre,))
+
+
+def obtener_medallero(db, torneo_id=None):
+    """Calcula medallero por club: oro/plata/bronce usando finales y semifinales."""
+    params = []
+    where = ""
+    if torneo_id:
+        where = " AND cb.torneo_id = ?"
+        params.append(torneo_id)
+    finales = db.execute(f"""
+        SELECT cb.*, g.dojo AS dojo_oro,
+               CASE WHEN cb.ganador_id = cb.competidor1_id THEN c2.dojo ELSE c1.dojo END AS dojo_plata
+        FROM combates cb
+        LEFT JOIN competidores g ON g.id = cb.ganador_id
+        LEFT JOIN competidores c1 ON c1.id = cb.competidor1_id
+        LEFT JOIN competidores c2 ON c2.id = cb.competidor2_id
+        WHERE cb.estado IN ('finalizado','auto') {where}
+        AND cb.ronda = (
+            SELECT MAX(cb2.ronda) FROM combates cb2
+            WHERE cb2.torneo_id=cb.torneo_id AND cb2.modalidad=cb.modalidad AND cb2.categoria=cb.categoria
+        )
+        """, tuple(params)).fetchall()
+    medallas = {}
+    def add(dojo, key):
+        dojo = normalizar_texto(dojo) or "Sin club"
+        medallas.setdefault(dojo, {"club": dojo, "oro": 0, "plata": 0, "bronce": 0, "total": 0, "puntos": 0})
+        medallas[dojo][key] += 1
+        medallas[dojo]["total"] += 1
+        medallas[dojo]["puntos"] += {"oro": 5, "plata": 3, "bronce": 1}[key]
+    for final in finales:
+        add(final["dojo_oro"], "oro")
+        if final["dojo_plata"]:
+            add(final["dojo_plata"], "plata")
+        semis = db.execute("""
+            SELECT cb.*, c1.dojo AS dojo1, c2.dojo AS dojo2
+            FROM combates cb
+            LEFT JOIN competidores c1 ON c1.id = cb.competidor1_id
+            LEFT JOIN competidores c2 ON c2.id = cb.competidor2_id
+            WHERE cb.torneo_id=? AND cb.modalidad=? AND cb.categoria=? AND cb.ronda=? AND cb.estado IN ('finalizado','auto')
+            """, (final["torneo_id"], final["modalidad"], final["categoria"], max(final["ronda"]-1, 1))).fetchall()
+        for semi in semis:
+            if semi["ganador_id"] == semi["competidor1_id"] and semi["dojo2"]:
+                add(semi["dojo2"], "bronce")
+            elif semi["ganador_id"] == semi["competidor2_id"] and semi["dojo1"]:
+                add(semi["dojo1"], "bronce")
+    return sorted(medallas.values(), key=lambda x: (-x["oro"], -x["plata"], -x["bronce"], x["club"]))
+
+
+def detectar_categorias_pocas_y_fusiones(db, torneo_id, minimo=3):
+    """Detecta llaves débiles y propone fusiones cercanas dentro de la misma modalidad/sexo."""
+    llaves = []
+    for llave in _iter_torneo_brackets(db, torneo_id):
+        llaves.append({"modalidad": llave["modalidad"], "categoria": llave["categoria"], "sexo_grupo": llave.get("sexo_grupo", ""), "participantes": len(llave["participantes"]), "categoria_base": llave.get("categoria_base", llave["categoria"])})
+    pocas = [x for x in llaves if x["participantes"] < minimo]
+    sugerencias = []
+    for item in pocas:
+        candidatas = [x for x in llaves if x is not item and x["modalidad"] == item["modalidad"] and x.get("sexo_grupo") == item.get("sexo_grupo")]
+        candidatas.sort(key=lambda x: (abs(x["participantes"] - item["participantes"]), x["categoria"]))
+        if candidatas:
+            mejor = candidatas[0]
+            sugerencias.append({"modalidad": item["modalidad"], "categoria_origen": item["categoria"], "participantes_origen": item["participantes"], "categoria_sugerida": mejor["categoria"], "participantes_sugerida": mejor["participantes"], "total_estimado": item["participantes"] + mejor["participantes"], "motivo": "Misma modalidad y grupo de sexo; revisar edad/grado/peso antes de aprobar."})
+    return {"pocas": pocas, "sugerencias": sugerencias, "minimo": minimo}
+
+
+def obtener_historial_combates(db, torneo_id, limit=20):
+    return db.execute("""
+        SELECT cb.*, c1.nombre AS competidor1_nombre, c2.nombre AS competidor2_nombre, g.nombre AS ganador_nombre
+        FROM combates cb
+        LEFT JOIN competidores c1 ON c1.id = cb.competidor1_id
+        LEFT JOIN competidores c2 ON c2.id = cb.competidor2_id
+        LEFT JOIN competidores g ON g.id = cb.ganador_id
+        WHERE cb.torneo_id=? AND cb.estado IN ('finalizado','auto')
+        ORDER BY cb.actualizado_en DESC, cb.id DESC
+        LIMIT ?
+        """, (torneo_id, limit)).fetchall()
+
+
+def obtener_resumen_live(db, torneo_id):
+    grupos = obtener_combates_torneo(db, torneo_id)
+    pendientes = []
+    for grupo in grupos:
+        for ronda, combates in grupo.get("rondas", {}).items():
+            for combate in combates:
+                if combate.get("estado") == "pendiente" and (combate.get("competidor1_id") or combate.get("competidor2_id")):
+                    pendientes.append(combate)
+    return {"grupos": grupos, "historial": obtener_historial_combates(db, torneo_id), "proximo": pendientes[0] if pendientes else None}
+
+

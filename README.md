@@ -2326,3 +2326,17 @@ for all dependencies for successful debundling.
 - Se agregaron tooltips para Editar, Ver, Eliminar y Agregar.
 - Se aplicaron colores por acción y animaciones suaves al pasar el cursor.
 
+
+
+## Mejoras avanzadas por modalidad
+
+- Bloqueo automático del formulario de competidor según modalidades activas del torneo.
+- Auto-filtro de categorías: si el torneo no permite Kata o Kumite, no se muestran ni se pueden seleccionar esas categorías.
+- Estadísticas separadas por modalidad en el detalle del torneo.
+- Botón directo para agregar competidor desde el torneo, respetando la configuración del torneo.
+
+
+## Corrección TemplateSyntaxError
+
+- Se corrigió `templates/form.html` para cerrar correctamente los bloques Jinja.
+- Se limpió JavaScript duplicado en el formulario de competidor.

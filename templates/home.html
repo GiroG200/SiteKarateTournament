@@ -1,6 +1,26 @@
 {% extends "base.html" %}
 {% block title %}Inicio{% endblock %}
 {% block content %}
+{% if usuario_pendiente_aprobacion %}
+<div class="hero-card mb-4 border border-danger-subtle">
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-8">
+      <div class="hero-kicker mb-2 text-danger">Cuenta pendiente</div>
+      <h1 class="hero-title">Aún no tienes un rol asignado</h1>
+      <p class="hero-subtitle mt-3 mb-0">Tu registro fue recibido correctamente, pero el administrador debe aprobar tu cuenta y asignarte un rol antes de que puedas ver el resto del sitio.</p>
+    </div>
+    <div class="col-lg-4 text-lg-end">
+      <span class="badge bg-danger fs-6 px-3 py-2"><i class="bi bi-hourglass-split me-1"></i>Pendiente de aprobación</span>
+    </div>
+  </div>
+</div>
+<div class="card section-card">
+  <div class="card-body">
+    <h2 class="h5">¿Qué sigue?</h2>
+    <p class="mb-0 text-muted">Espera a que el administrador revise el módulo de usuarios y te asigne el rol correspondiente. Mientras tanto, tu acceso queda limitado a esta pantalla.</p>
+  </div>
+</div>
+{% else %}
 <div class="hero-card mb-4">
   <div class="row g-4 align-items-center">
     <div class="col-lg-8">
@@ -104,4 +124,5 @@
 </div>
 {% endif %}
 
+{% endif %}
 {% endblock %}

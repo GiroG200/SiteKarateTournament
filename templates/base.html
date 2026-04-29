@@ -14,12 +14,18 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body>
+<div class="sakura-bg" aria-hidden="true">
+    <span class="sakura-branch sakura-branch-left"></span>
+    <span class="sakura-branch sakura-branch-right"></span>
+    <span class="sakura-petal p1"></span><span class="sakura-petal p2"></span><span class="sakura-petal p3"></span><span class="sakura-petal p4"></span>
+    <span class="sakura-petal p5"></span><span class="sakura-petal p6"></span><span class="sakura-petal p7"></span><span class="sakura-petal p8"></span>
+</div>
 <div class="app-shell">
     {% if logueado %}
     <nav class="navbar navbar-expand-xl topbar">
         <div class="container">
             <a class="navbar-brand brand-wrap" href="{{ url_for('home') }}">
-                <span class="brand-mark"><i class="bi bi-fan"></i></span>
+                <span class="brand-mark"><i class="bi bi-flower1"></i></span>
                 <span class="brand-text">
                     <span class="brand-title">Registro Karate</span>
                 </span>
@@ -31,45 +37,41 @@
 
             <div class="collapse navbar-collapse" id="mainNavbar">
                 <ul class="navbar-nav ms-auto align-items-xl-center gap-xl-2">
+                    {% if puede_ver_menu('home') %}
                     <li class="nav-item">
                         <a class="nav-link nav-action" href="{{ url_for('home') }}"><i class="bi bi-house-door me-1"></i>Inicio</a>
                     </li>
+                    {% endif %}
 
-                    {% if es_admin %}
+                    {% if puede_ver_menu('competidores') or puede_ver_menu('nuevo_competidor') or puede_ver_menu('carga_masiva') or puede_ver_menu('solicitar_torneo') %}
                     <li class="nav-item dropdown">
                         <a class="nav-link nav-action dropdown-toggle" href="#" data-bs-toggle="dropdown">General</a>
                         <ul class="dropdown-menu dropdown-menu-end nav-menu shadow-lg border-0">
-                            <li><a class="dropdown-item" href="{{ url_for('index') }}"><i class="bi bi-people me-2"></i>Competidores</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('nuevo') }}"><i class="bi bi-person-plus me-2"></i>Nuevo competidor</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('subir_excel') }}"><i class="bi bi-file-earmark-arrow-up me-2"></i>Carga masiva</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('solicitar_torneo') }}"><i class="bi bi-calendar-plus me-2"></i>Solicitar torneo</a></li>
-                        </ul>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link nav-action dropdown-toggle" href="#" data-bs-toggle="dropdown">Administración</a>
-                        <ul class="dropdown-menu dropdown-menu-end nav-menu shadow-lg border-0">
-                            <li><a class="dropdown-item" href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('torneos') }}"><i class="bi bi-trophy me-2"></i>Torneos</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('categorias') }}"><i class="bi bi-diagram-3 me-2"></i>Categorías</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('estadisticas_torneos') }}"><i class="bi bi-bar-chart me-2"></i>Estadísticas</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('notificaciones_torneos') }}"><i class="bi bi-bell me-2"></i>Control torneos</a></li>
-                            <li><a class="dropdown-item d-flex justify-content-between align-items-center" href="{{ url_for('solicitudes_torneo') }}"><span><i class="bi bi-calendar-check me-2"></i>Solicitudes torneo</span>{% if solicitudes_torneo_pendientes %}<span class="badge bg-danger rounded-pill">{{ solicitudes_torneo_pendientes }}</span>{% endif %}</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('usuarios') }}"><i class="bi bi-person-badge me-2"></i>Usuarios</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('solicitudes_categorias') }}"><i class="bi bi-patch-question me-2"></i>Solicitudes categorías</a></li>
-                        </ul>
-                    </li>
-                    {% else %}
-                    <li class="nav-item dropdown">
-                        <a class="nav-link nav-action dropdown-toggle" href="#" data-bs-toggle="dropdown">General</a>
-                        <ul class="dropdown-menu dropdown-menu-end nav-menu shadow-lg border-0">
-                            <li><a class="dropdown-item" href="{{ url_for('index') }}"><i class="bi bi-people me-2"></i>Competidores</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('nuevo') }}"><i class="bi bi-person-plus me-2"></i>Nuevo competidor</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('subir_excel') }}"><i class="bi bi-file-earmark-arrow-up me-2"></i>Carga masiva</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('solicitar_torneo') }}"><i class="bi bi-calendar-plus me-2"></i>Solicitar torneo</a></li>
+                            {% if puede_ver_menu('competidores') %}<li><a class="dropdown-item" href="{{ url_for('index') }}"><i class="bi bi-people me-2"></i>Competidores</a></li>{% endif %}
+                            {% if puede_ver_menu('nuevo_competidor') %}<li><a class="dropdown-item" href="{{ url_for('nuevo') }}"><i class="bi bi-person-plus me-2"></i>Nuevo competidor</a></li>{% endif %}
+                            {% if puede_ver_menu('carga_masiva') %}<li><a class="dropdown-item" href="{{ url_for('subir_excel') }}"><i class="bi bi-file-earmark-arrow-up me-2"></i>Carga masiva</a></li>{% endif %}
+                            {% if puede_ver_menu('solicitar_torneo') %}<li><a class="dropdown-item" href="{{ url_for('solicitar_torneo') }}"><i class="bi bi-calendar-plus me-2"></i>Solicitar torneo</a></li>{% endif %}
                         </ul>
                     </li>
                     {% endif %}
 
+                    {% if puede_ver_menu('dashboard') or puede_ver_menu('torneos') or puede_ver_menu('categorias') or puede_ver_menu('estadisticas') or puede_ver_menu('control_torneos') or puede_ver_menu('solicitudes_torneo') or puede_ver_menu('clubes') or puede_ver_menu('usuarios') or puede_ver_menu('roles') or puede_ver_menu('solicitudes_categorias') %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link nav-action dropdown-toggle" href="#" data-bs-toggle="dropdown">Administración</a>
+                        <ul class="dropdown-menu dropdown-menu-end nav-menu shadow-lg border-0">
+                            {% if puede_ver_menu('dashboard') %}<li><a class="dropdown-item" href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>{% endif %}
+                            {% if puede_ver_menu('torneos') %}<li><a class="dropdown-item" href="{{ url_for('torneos') }}"><i class="bi bi-trophy me-2"></i>Torneos</a></li>{% endif %}
+                            {% if puede_ver_menu('categorias') %}<li><a class="dropdown-item" href="{{ url_for('categorias') }}"><i class="bi bi-diagram-3 me-2"></i>Categorías</a></li>{% endif %}
+                            {% if puede_ver_menu('estadisticas') %}<li><a class="dropdown-item" href="{{ url_for('estadisticas_torneos') }}"><i class="bi bi-bar-chart me-2"></i>Estadísticas</a></li>{% endif %}
+                            {% if puede_ver_menu('control_torneos') %}<li><a class="dropdown-item" href="{{ url_for('notificaciones_torneos') }}"><i class="bi bi-bell me-2"></i>Control torneos</a></li>{% endif %}
+                            {% if puede_ver_menu('solicitudes_torneo') %}<li><a class="dropdown-item d-flex justify-content-between align-items-center" href="{{ url_for('solicitudes_torneo') }}"><span><i class="bi bi-calendar-check me-2"></i>Solicitudes torneo</span>{% if solicitudes_torneo_pendientes %}<span class="badge bg-danger rounded-pill">{{ solicitudes_torneo_pendientes }}</span>{% endif %}</a></li>{% endif %}
+                            {% if puede_ver_menu('clubes') %}<li><a class="dropdown-item" href="{{ url_for('clubes') }}"><i class="bi bi-building me-2"></i>Clubes / Dojos</a></li>{% endif %}
+                            {% if puede_ver_menu('usuarios') %}<li><a class="dropdown-item d-flex justify-content-between align-items-center" href="{{ url_for('usuarios') }}"><span><i class="bi bi-person-badge me-2"></i>Usuarios</span>{% if usuarios_pendientes_aprobacion %}<span class="badge bg-danger rounded-pill">{{ usuarios_pendientes_aprobacion }}</span>{% endif %}</a></li>{% endif %}
+                            {% if puede_ver_menu('roles') %}<li><a class="dropdown-item" href="{{ url_for('roles') }}"><i class="bi bi-shield-lock me-2"></i>Roles y permisos</a></li>{% endif %}
+                            {% if puede_ver_menu('solicitudes_categorias') %}<li><a class="dropdown-item" href="{{ url_for('solicitudes_categorias') }}"><i class="bi bi-patch-question me-2"></i>Solicitudes categorías</a></li>{% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
                     <li class="nav-item">
                         <span class="nav-user-chip">{{ usuario_actual['nombre'] if usuario_actual else '' }} {{ usuario_actual['apellido'] if usuario_actual else '' }} </span>
                     </li>
@@ -105,7 +107,7 @@
     <footer class="footer-lite py-3 mt-auto">
         <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
             <div><strong>Sistema de Torneos de Karate</strong> · Gestión profesional de competencias</div>
-            <div class="text-md-end"><span class="muted-link">Estilo japonés sobrio · Bootstrap UI</span></div>
+            <div class="text-md-end"><span class="muted-link">空手道 · Sakura edition · Bootstrap UI</span></div>
         </div>
     </footer>
 </div>
@@ -123,6 +125,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 });
+
 </script>
 
 {% block extra_js %}{% endblock %}

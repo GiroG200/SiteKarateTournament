@@ -4,7 +4,8 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
     <h1 class="h3 mb-1">Usuarios registrados</h1>
-    <p class="text-muted mb-0">Asigna el rol de administrador o usuario básico.</p>
+    <p class="text-muted mb-0">Asigna roles reales para operación de torneo: Admin, Juez, Operador o vista TV.</p>
+    {% if usuarios_pendientes %}<div class="alert alert-danger mt-3 mb-0"><i class="bi bi-exclamation-triangle-fill me-2"></i>Hay {{ usuarios_pendientes }} usuario(s) pendiente(s) de aprobación. Asigna un rol para habilitar su acceso.</div>{% endif %}
   </div>
 </div>
 <div class="card shadow-sm">
@@ -24,8 +25,8 @@
       </thead>
       <tbody>
       {% for item in usuarios %}
-        <tr>
-          <td class="fw-semibold">{{ item['usuario'] }}</td>
+        <tr class="{% if item['rol'] == 'pendiente' or item['estado_aprobacion'] == 'pendiente' %}table-danger border-danger{% endif %}">
+          <td class="fw-semibold">{{ item['usuario'] }}{% if item['rol'] == 'pendiente' or item['estado_aprobacion'] == 'pendiente' %}<div class="small text-danger fw-bold"><i class="bi bi-exclamation-circle me-1"></i>Pendiente de aprobación</div>{% endif %}</td>
           <td>{{ item['nombre'] }} {{ item['apellido'] }}</td>
           <td>{{ item['correo_electronico'] or '' }}</td>
           <td>{{ item['dojo'] or '' }}</td>
@@ -33,9 +34,13 @@
           <td>{{ item['comuna'] or '' }}</td>
           <td>
             <form method="post" action="{{ url_for('actualizar_rol_usuario', usuario_id=item['id']) }}" class="d-flex gap-2 justify-content-end">
-              <select name="rol" class="form-select form-select-sm" style="max-width: 180px;">
+              <select name="rol" class="form-select form-select-sm {% if item['rol'] == 'pendiente' or item['estado_aprobacion'] == 'pendiente' %}border-danger text-danger fw-semibold{% endif %}" style="max-width: 210px;">
+                {% if item['rol'] == 'pendiente' or item['estado_aprobacion'] == 'pendiente' %}<option value="" selected disabled>Seleccionar rol para aprobar</option>{% endif %}
                 <option value="basico" {% if item['rol'] == 'basico' %}selected{% endif %}>Usuario básico</option>
                 <option value="admin" {% if item['rol'] == 'admin' %}selected{% endif %}>Administrador</option>
+                <option value="juez" {% if item['rol'] == 'juez' %}selected{% endif %}>Juez</option>
+                <option value="operador" {% if item['rol'] == 'operador' %}selected{% endif %}>Operador</option>
+                <option value="tv" {% if item['rol'] == 'tv' %}selected{% endif %}>Solo visualización TV</option>
               </select>
           </td>
           <td class="text-end">

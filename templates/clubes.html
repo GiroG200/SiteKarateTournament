@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Clubes / Dojos{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <h1 class="h3 mb-1">Clubes y dojos</h1>
+    <p class="text-muted mb-0">Registro real de clubes y relación con competidores.</p>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm border-danger-subtle japanese-card"><div class="card-body">
+      <h2 class="h5 mb-3">Registrar club</h2>
+      <form method="post" class="row g-3">
+        <div class="col-12"><label class="form-label">Nombre club/dojo *</label><input name="nombre" class="form-control" required></div>
+        <div class="col-md-6"><label class="form-label">Ciudad</label><input name="ciudad" class="form-control"></div>
+        <div class="col-md-6"><label class="form-label">Comuna</label><input name="comuna" class="form-control"></div>
+        <div class="col-12"><label class="form-label">Contacto</label><input name="contacto" class="form-control"></div>
+        <div class="col-12"><label class="form-label">Correo</label><input name="correo" type="email" class="form-control"></div>
+        <div class="col-12 d-grid"><button class="btn btn-danger">Guardar club</button></div>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card shadow-sm japanese-card"><div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr><th>Club/Dojo</th><th>Ubicación</th><th>Contacto</th><th>Correo</th><th class="text-end">Usuarios</th><th class="text-end">Competidores</th></tr></thead>
+        <tbody>
+        {% for club in clubes %}
+          <tr><td class="fw-semibold">{{ club['nombre'] }}</td><td>{{ club['ciudad'] or '' }}{% if club['comuna'] %}, {{ club['comuna'] }}{% endif %}</td><td>{{ club['contacto'] or '' }}</td><td>{{ club['correo'] or '' }}</td><td class="text-end"><span class="badge text-bg-primary">{{ club['usuarios'] }}</span></td><td class="text-end"><span class="badge text-bg-light border">{{ club['competidores'] }}</span></td></tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">Aún no hay clubes registrados.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

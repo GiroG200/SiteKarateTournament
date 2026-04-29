@@ -12,6 +12,10 @@
   --jp-card: #ffffff;
   --jp-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
   --jp-radius: 18px;
+  --sakura: #f7b7c8;
+  --sakura-soft: #ffe6ee;
+  --sakura-deep: #d96b8a;
+  --branch: #5d342e;
 }
 
 html, body { min-height: 100%; }
@@ -29,6 +33,22 @@ a:hover { color: var(--jp-red-soft); }
 
 .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
 
+/* Sakura edition: cerezos japoneses decorativos sin imágenes externas */
+.sakura-bg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.app-shell { position: relative; z-index: 1; }
+.sakura-branch { position: absolute; width: min(36vw, 420px); height: 9px; background: linear-gradient(90deg, transparent, var(--branch), #3b211d); border-radius: 999px; opacity: .18; filter: drop-shadow(0 8px 14px rgba(93,52,46,.12)); }
+.sakura-branch::before, .sakura-branch::after { content: ""; position: absolute; height: 7px; border-radius: 999px; background: linear-gradient(90deg, transparent, var(--branch)); transform-origin: right center; }
+.sakura-branch::before { width: 46%; right: 28%; top: -32px; transform: rotate(-31deg); }
+.sakura-branch::after { width: 38%; right: 8px; top: 22px; transform: rotate(27deg); }
+.sakura-branch-left { left: -70px; top: 105px; transform: rotate(18deg); }
+.sakura-branch-right { right: -70px; top: 92px; transform: rotate(164deg); }
+.sakura-petal { position: absolute; width: 16px; height: 13px; background: radial-gradient(circle at 35% 35%, #fff 0 11%, var(--sakura-soft) 12% 35%, var(--sakura) 36% 100%); border-radius: 70% 30% 70% 30%; opacity: .55; box-shadow: 0 4px 14px rgba(217,107,138,.18); animation: sakuraFall linear infinite; }
+.p1{left:9%; animation-duration:14s; animation-delay:-2s}.p2{left:21%; animation-duration:18s; animation-delay:-7s}.p3{left:38%; animation-duration:16s; animation-delay:-4s}.p4{left:52%; animation-duration:20s; animation-delay:-10s}.p5{left:67%; animation-duration:15s; animation-delay:-5s}.p6{left:78%; animation-duration:19s; animation-delay:-8s}.p7{left:88%; animation-duration:17s; animation-delay:-12s}.p8{left:45%; animation-duration:22s; animation-delay:-14s}
+@keyframes sakuraFall { 0% { top: -8%; margin-left: 0; rotate: 0deg; } 35% { margin-left: 42px; rotate: 120deg; } 70% { margin-left: -28px; rotate: 245deg; } 100% { top: 108%; margin-left: 30px; rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .sakura-petal { animation: none; top: 18%; opacity: .28; } }
+@media print { .sakura-bg { display: none !important; } }
+
+
 .topbar {
   background: linear-gradient(135deg, var(--jp-black), #2a2a2a);
   color: var(--jp-white);
@@ -39,7 +59,7 @@ a:hover { color: var(--jp-red-soft); }
 .brand-mark {
   width: 46px; height: 46px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at center, var(--jp-red) 0 36%, transparent 37%), var(--jp-white);
+  background: radial-gradient(circle at center, var(--sakura) 0 14%, var(--jp-red) 15% 36%, transparent 37%), var(--jp-white);
   border: 2px solid rgba(255,255,255,.75);
   box-shadow: 0 0 0 3px rgba(176, 141, 87, 0.15);
   color: var(--jp-red); font-size: 1.05rem; flex-shrink: 0;
@@ -280,3 +300,27 @@ form + .action-icon-btn {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+
+#modalidad-lock-alert .alert {
+    border-left: 4px solid rgba(139, 0, 0, 0.45);
+}
+.categoria-extra-row {
+    animation: fadeInUp 0.18s ease;
+}
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== V9 Pro Sakura / Japanese UI ===== */
+:root{--jp-bg:#fff8fb;--jp-card:#ffffff;--jp-ink:#27191d;--jp-muted:#7b6570;--jp-border:rgba(160,40,60,.16);--jp-accent:#c1123f;--jp-soft:#ffe8f0;}
+.japanese-card{border-radius:1.35rem;overflow:hidden;transition:transform .25s ease, box-shadow .25s ease;}.japanese-card:hover{transform:translateY(-2px);box-shadow:0 1rem 2.5rem rgba(120,20,50,.10)!important;}.card,.metric-card,.section-card{animation:softRise .35s ease both;}@keyframes softRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}body{font-family:Inter,system-ui,sans-serif;}h1,h2,h3,.brand-title,.page-title{font-family:"Noto Serif JP",Inter,serif;letter-spacing:-.02em;}
+.tv-stage{background:linear-gradient(135deg,#180d13,#2b0f1b 60%,#111);color:#fff;border-radius:2rem;padding:1.5rem;box-shadow:0 2rem 5rem rgba(0,0,0,.25);}.tv-hero{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.25rem;border:1px solid rgba(255,255,255,.14);border-radius:1.5rem;background:radial-gradient(circle at top right,rgba(255,170,200,.25),transparent 28%),rgba(255,255,255,.06);}.tv-hero h1{font-size:clamp(2rem,4vw,4rem);margin:0}.tv-hero p,.tv-kicker{color:#ffd6e4;margin:0}.tv-badge{font-weight:800;color:#ffd6e4}.tv-panel{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:1.5rem;padding:1.25rem;backdrop-filter:blur(10px);}.current-fight{display:grid;grid-template-columns:1fr auto 1fr;gap:1rem;align-items:center;text-align:center}.fighter{font-size:clamp(1.5rem,3vw,3rem);font-weight:800}.vs-mark{font-size:1.4rem;font-weight:900;color:#ff88aa}.live-card{border-radius:1.2rem;padding:1rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}.live-card.is-done{background:rgba(25,135,84,.16)}.live-card .vs{font-weight:700}.live-card .vs span{color:#ff9fbd;margin:0 .35rem}.meta{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.7rem}.history-item{padding:.65rem 0;border-bottom:1px solid rgba(255,255,255,.12)}.live-pulse{animation:pulseLive 1.2s infinite}@keyframes pulseLive{50%{transform:scale(1.06);filter:brightness(1.2)}}
+
+/* Roles y permisos */
+.roles-matrix-wrap { max-height: 72vh; }
+.roles-matrix th, .roles-matrix td { vertical-align: middle; }
+.roles-matrix .role-col { position: sticky; left: 0; z-index: 3; background: #fff; min-width: 150px; }
+.roles-matrix thead .role-col { background: #f8f9fa; z-index: 5; }
+.roles-matrix .form-check-input { width: 1.15rem; height: 1.15rem; cursor: pointer; }

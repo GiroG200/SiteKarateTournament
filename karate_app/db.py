@@ -107,6 +107,37 @@ def migrate_competencia_catalog_table(cursor):
         )
 
 
+
+def migrate_clubes_table(cursor):
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS clubes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nombre TEXT NOT NULL UNIQUE,
+            ciudad TEXT,
+            comuna TEXT,
+            contacto TEXT,
+            correo TEXT,
+            creado_en TEXT,
+            actualizado_en TEXT
+        )
+        """
+    )
+    ensure_column(cursor, "competidores", "club_id", "INTEGER")
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    if table_exists(cursor, "competidores"):
+        for row in cursor.execute("SELECT DISTINCT TRIM(dojo) FROM competidores WHERE dojo IS NOT NULL AND TRIM(dojo) != ''").fetchall():
+            nombre = row[0]
+            cursor.execute("INSERT OR IGNORE INTO clubes (nombre, creado_en, actualizado_en) VALUES (?, ?, ?)", (nombre, now, now))
+        cursor.execute(
+            """
+            UPDATE competidores
+            SET club_id = (SELECT id FROM clubes WHERE clubes.nombre = TRIM(competidores.dojo))
+            WHERE club_id IS NULL AND dojo IS NOT NULL AND TRIM(dojo) != ''
+            """
+        )
+
+
 def init_db(clean_text_fn):
     """Crea tablas base, migra columnas faltantes y deja datos iniciales mínimos."""
     db = sqlite3.connect(DATABASE)
@@ -146,6 +177,7 @@ def init_db(clean_text_fn):
             correo_electronico TEXT,
             logo_dojo_path TEXT,
             rol TEXT NOT NULL DEFAULT 'basico',
+            estado_aprobacion TEXT DEFAULT 'aprobado',
             debe_cambiar_password INTEGER DEFAULT 0,
             creado_en TEXT,
             actualizado_en TEXT
@@ -273,8 +305,12 @@ def init_db(clean_text_fn):
     ensure_column(cursor, "usuarios", "correo_electronico", "TEXT")
     ensure_column(cursor, "usuarios", "logo_dojo_path", "TEXT")
     ensure_column(cursor, "usuarios", "debe_cambiar_password", "INTEGER DEFAULT 0")
+    ensure_column(cursor, "usuarios", "club_id", "INTEGER")
+    ensure_column(cursor, "usuarios", "estado_aprobacion", "TEXT DEFAULT 'aprobado'")
+    cursor.execute("UPDATE usuarios SET estado_aprobacion = 'aprobado' WHERE estado_aprobacion IS NULL OR estado_aprobacion = ''")
     ensure_column(cursor, "competidores", "fecha_nacimiento", "TEXT")
     ensure_column(cursor, "competidores", "rut", "TEXT")
+    ensure_column(cursor, "competidores", "club_id", "INTEGER")
     ensure_column(cursor, "torneos", "correo_sensei_responsable", "TEXT")
     ensure_column(cursor, "torneos", "kata_activo", "INTEGER DEFAULT 1")
     ensure_column(cursor, "torneos", "kumite_activo", "INTEGER DEFAULT 1")
@@ -290,8 +326,55 @@ def init_db(clean_text_fn):
 
     migrate_competidor_category_columns(cursor)
     migrate_competencia_catalog_table(cursor)
+    migrate_clubes_table(cursor)
+
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS rol_permisos (
+            rol TEXT NOT NULL,
+            menu_key TEXT NOT NULL,
+            permitido INTEGER NOT NULL DEFAULT 0,
+            actualizado_en TEXT,
+            PRIMARY KEY (rol, menu_key)
+        )
+        """
+    )
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    roles_default = ["admin", "basico", "juez", "operador", "tv"]
+    menus_default = [
+        "home", "competidores", "nuevo_competidor", "carga_masiva", "solicitar_torneo",
+        "dashboard", "torneos", "categorias", "estadisticas", "control_torneos",
+        "solicitudes_torneo", "clubes", "usuarios", "roles", "solicitudes_categorias",
+        "combates", "vista_tv", "portal_publico", "diplomas"
+    ]
+    permisos_por_rol = {
+        "admin": menus_default,
+        "basico": ["home", "competidores", "nuevo_competidor", "carga_masiva", "solicitar_torneo"],
+        "operador": ["home", "competidores", "nuevo_competidor", "carga_masiva", "torneos", "combates", "vista_tv", "diplomas"],
+        "juez": ["home", "torneos", "combates", "vista_tv"],
+        "tv": ["home", "vista_tv", "portal_publico"]
+    }
+    for rol in roles_default:
+        for menu in menus_default:
+            permitido = 1 if menu in permisos_por_rol.get(rol, []) else 0
+            cursor.execute(
+                "INSERT OR IGNORE INTO rol_permisos (rol, menu_key, permitido, actualizado_en) VALUES (?, ?, ?, ?)",
+                (rol, menu, permitido, now),
+            )
+    if table_exists(cursor, "usuarios"):
+        for row in cursor.execute("SELECT id, TRIM(dojo), ciudad, comuna, correo_electronico FROM usuarios WHERE dojo IS NOT NULL AND TRIM(dojo) != ''").fetchall():
+            uid, nombre_dojo, ciudad_u, comuna_u, correo_u = row
+            cursor.execute(
+                "INSERT OR IGNORE INTO clubes (nombre, ciudad, comuna, correo, creado_en, actualizado_en) VALUES (?, ?, ?, ?, ?, ?)",
+                (nombre_dojo, ciudad_u, comuna_u, correo_u, now, now),
+            )
+            cursor.execute(
+                "UPDATE usuarios SET club_id = (SELECT id FROM clubes WHERE nombre = ?) WHERE id = ? AND (club_id IS NULL OR club_id = '')",
+                (nombre_dojo, uid),
+            )
+
+
     for modalidad, defaults in (("KATA", KATA_CATEGORIAS), ("KUMITE", KUMITE_NIVELES)):
         existentes = {
             row[0] for row in cursor.execute(
@@ -314,9 +397,9 @@ def init_db(clean_text_fn):
             """
             INSERT INTO usuarios (
                 usuario, password_hash, nombre, apellido, dojo, ciudad, comuna,
-                correo_electronico, rol, logo_dojo_path, debe_cambiar_password, creado_en, actualizado_en
+                correo_electronico, rol, estado_aprobacion, logo_dojo_path, debe_cambiar_password, creado_en, actualizado_en
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 "admin",
@@ -328,6 +411,7 @@ def init_db(clean_text_fn):
                 "",
                 "",
                 "admin",
+                "aprobado",
                 "",
                 0,
                 now,

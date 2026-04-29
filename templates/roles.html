@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Roles y permisos{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Roles y permisos</h1>
+    <p class="text-muted mb-0">Marca qué pantallas puede revisar cada rol dentro del menú.</p>
+  </div>
+  <a href="{{ url_for('usuarios') }}" class="btn btn-outline-primary btn-pill"><i class="bi bi-person-badge me-1"></i>Ver usuarios</a>
+</div>
+
+<form method="post" action="{{ url_for('guardar_roles') }}">
+  <div class="card shadow-sm border-0 sakura-card">
+    <div class="card-body p-0">
+      <div class="table-responsive roles-matrix-wrap">
+        <table class="table table-hover align-middle mb-0 roles-matrix">
+          <thead class="table-light sticky-top">
+            <tr>
+              <th class="role-col">Rol</th>
+              {% for menu in menus %}
+                <th class="text-center small text-nowrap">{{ menu.label }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for rol in roles %}
+            <tr>
+              <td class="fw-bold text-capitalize role-col">
+                {% if rol == 'admin' %}Administrador{% elif rol == 'basico' %}Básico{% elif rol == 'tv' %}Solo TV{% else %}{{ rol }}{% endif %}
+              </td>
+              {% for menu in menus %}
+              <td class="text-center">
+                <input class="form-check-input" type="checkbox" name="permiso__{{ rol }}__{{ menu.key }}" value="1"
+                       {% if rol == 'admin' or permisos.get(rol, {}).get(menu.key) %}checked{% endif %}
+                       {% if rol == 'admin' %}disabled{% endif %}
+                       title="{{ menu.label }}">
+                {% if rol == 'admin' %}
+                  <input type="hidden" name="permiso__{{ rol }}__{{ menu.key }}" value="1">
+                {% endif %}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card-footer bg-white d-flex justify-content-end gap-2">
+      <button type="submit" class="btn btn-primary btn-pill"><i class="bi bi-save me-1"></i>Guardar permisos</button>
+    </div>
+  </div>
+</form>
+
+<div class="alert alert-info mt-4 mb-0">
+  <strong>Tip:</strong> el rol Administrador queda siempre con acceso total para evitar bloquear el sistema.
+</div>
+{% endblock %}
